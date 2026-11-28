@@ -66,6 +66,11 @@ line when the answer had one (`✓ checked`, `✕ not runnable`).
 Click one to see the answer again. It is kept as text — opening it does not ask the model and does not run
 SQL.
 
+Each row has **Pin** and **Delete**. A pinned conversation is listed first, under **Pinned**, and is kept
+for good. It does not count toward the 20, and you can pin at most 20. Pinning a 21st answers `at most 20
+conversations can be pinned; unpin one first`. **Delete** asks `Delete this conversation?` in the row:
+**Delete** removes it, **Cancel** keeps it. You can pin and delete only your own conversations.
+
 The list is yours: another person does not see your questions. An installation without a state store shows
 the API's sentence instead of a list.
 
@@ -122,7 +127,8 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
   failure of your question.
 - **Length** — a question is 1 to 2000 characters.
 - **Thread: 10** — the Agent sees the last 10 turns since **New question**.
-- **Kept: 20** — the last 20 questions per person; older ones are dropped.
+- **Kept: 20** — the last 20 unpinned questions per person; older ones are dropped. Pinned ones stay (at
+  most 20).
 
 ## What it does not do
 
@@ -139,6 +145,7 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 | No **Agent** button | No endpoint with the `ask` purpose is `Ready`. An administrator connects one; see [Connect a model endpoint](./models.md). |
 | "I found no table you can see that matches. Try the table's name, or browse the Catalog." | The catalog search found no table for your question. Name the table, or look it up in **Catalog**. |
 | `✕ Not runnable: …` after two attempts | The model wrote a statement the engine would not run as you. The statement is still shown, with **Open in SQL editor**, so you can fix it there. |
+| "the model used its whole answer budget (… tokens) before answering; try another model" | The model spent its answer budget, often on thinking, and wrote no answer. In **Auto**, Nova already tried the next model. Pick another model in the switcher. |
 | The `429` sentence about your group's budget | The month's token budget is spent. Ask an administrator to raise the quota. |
 
 A model endpoint that is unreachable or answers in the wrong shape reaches you as the sentence of the
