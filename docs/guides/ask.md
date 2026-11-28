@@ -84,6 +84,17 @@ things up as you (the catalog, a table's documentation, read-only queries) and a
 SQL editor**. When the model cannot use tools, the panel answers with one statement as described below
 and says `SQL only: this model cannot use tools.`
 
+The answer is formatted: bold, lists, tables and code blocks show as such. HTML the model writes shows as
+text, a link is a link only when it starts with `https://`, `http://` or `/`, and an image is never loaded.
+Only its description shows.
+
+Ask the Agent to change data ("add 100 customers to bronze.shop.customers") and it looks up the table's
+columns and writes the statement for you. It does **not** run it. The statement appears under `Not run — review it, then run it yourself`, with **Copy** and
+**Open in SQL editor**, which fills the editor without running it.
+
+When the model sends its reasoning, a closed **Thinking** section under the answer shows it, cut at 8,000
+characters. It is shown once and never stored: History does not keep it.
+
 Each single-statement answer is one card:
 
 - **The sentence** — what the statement answers, written by the model.
@@ -134,6 +145,7 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 
 - It does not run the statement, and it does not read a row: the only statement Nova sends to the engine
   is the `EXPLAIN` of the model's statement.
+- It does not run a statement that changes data: it writes it for you to review and run.
 - It does not write. A statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`, `SHOW`,
   `DESCRIBE`, `TABLE`) is refused before the check, and `EXPLAIN ANALYZE` is refused with it.
 - It does not answer about a table you cannot see, and it does not see a row of the tables it can.
