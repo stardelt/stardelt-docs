@@ -39,6 +39,10 @@ Type the question in the box at the bottom and press `↵`, or pick one of the e
 panel offers for the tables you read. While it works, the panel names the step it is in:
 **Finding tables…**, then **Writing SQL…**, then **Checking as you…**.
 
+After an answer with SQL, your next message refines it ("only org domains", "per year instead"). Ask starts
+from the same tables, checks again that you may read each one, and shows the model the statement it wrote.
+**New question**, under the box, starts over.
+
 `↑` in an empty box recalls your last question. `Escape` closes the panel.
 
 ## History
