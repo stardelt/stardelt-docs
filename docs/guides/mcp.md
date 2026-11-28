@@ -73,10 +73,13 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `catalog_list` | The catalogs, schemas and tables you may see |
 | `catalog_describe` | The columns, types and comment of one table |
 | `table_health` | Whether a table is as fresh as its owner promised: status, deadline, newest write; takes `namespace`, `table` (`catalog` if ambiguous) |
+| `tables_at_risk` | Every table with a freshness promise, red first: status (red, amber or green), the newest write and the next deadline; takes `catalog`, optional |
 | `table_documentation` | A table's description, owner group, domain, tags, column notes, usage guide and metric definitions; takes `namespace` and `table` (`catalog` if ambiguous) |
+| `table_documentation_update` | Write a table's description, guide or column classes — only its owners; needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `namespace`, `table` and any of `description`, `guide`, `columnClasses` |
 | `catalog_search` | The tables that match a word |
 | `data_products` | The tables a catalog publishes as data products: lifecycle, owner group, domain and, when deprecated, the replacing table; takes `catalog` and `domain`, both optional |
 | `evals` | The questions with known answers that check the Agent in one catalog, each with its newest verdict: passed, or failed and why; takes `catalog`, optional |
+| `eval_create` | Store a question with a known answer, owned by one of your groups; needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `reason` and optional `catalog`, `ownerGroup`, `question`, `expected` |
 | `sql_read` | One read-only statement (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE` or `EXPLAIN`); at most 200 rows and 60 seconds |
 | `sql_explain` | The plan of one read-only statement, without running it (`EXPLAIN`, never `EXPLAIN ANALYZE`) |
 | `query_log_list` | Your own recent queries: state, duration, statement preview |
@@ -87,9 +90,10 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `pipeline_run` | One run with its tasks and states; takes `pipeline` (`<namespace>/<name>`) and `run_id` |
 | `pipeline_task_log` | One page of a task's log, error and stack frames included; pass `next_token` to read on |
 | `lineage_get` | What a table comes from and what is made from it, `depth` (`1`–`5`) and `days` (`1`–`365`); takes `catalog`, `schema`, `table` |
+| `verified_queries` | Questions about a table that its owners answered with verified SQL — prefer these over writing new SQL; takes `namespace`, `table` (`catalog` if ambiguous) |
 | `pipeline_start` | Start one run now — the interface's **Run now**; needs `stardelt:write`, a `reason` for the audit line and `pipeline` (`<namespace>/<name>`) |
 
-Every tool runs as you, with your own grants; all but `pipeline_start` are read-only. An answer is cut at
+Every tool runs as you, with your own grants; all but the three write tools — `pipeline_start`, `table_documentation_update` and `eval_create` — are read-only. An answer is cut at
 20 000 characters, and each call writes one `audit` line — who, which client, which tool, ok or error, how
 long and a SHA-256 of the arguments, never the arguments. `sql_read` and `sql_explain` run one statement and
 nothing else: a write, a second statement or `EXPLAIN ANALYZE` is refused before anything is sent; what it may
@@ -98,7 +102,7 @@ read is still the engine's decision, with your grants. `sql_read` returns at mos
 (`NOVA_MCP_QUERY_TIMEOUT_SECS` or `spec.mcp.queryTimeoutSeconds`, 300 at most). One person may make
 60 `tools/call`s a minute, or gets `429` with `Retry-After` (`NOVA_MCP_CALLS_PER_MINUTE`, 600 at most). Writes
 have their own budget of 20 an hour, refused with `429` and `Retry-After: 3600` (`NOVA_MCP_WRITES_PER_HOUR`,
-1 to 600).
+1 to 600). Each write carries its `reason` on the audit line, and all three share that write budget.
 
 ### Why a run failed
 
@@ -142,15 +146,20 @@ The hints come from the profile, not from a model.
 
 ### What it does not do
 
-- **One write, and no data changes.** The only tool that changes state is `pipeline_start`, which starts a
-  run of a pipeline you may already run. Nothing writes tables or creates, changes or drops objects:
-  `sql_read` refuses a write before it is sent, and `query_log_list` shows only your own queries.
+- **Three writes, and no data changes.** `pipeline_start` starts a run of a pipeline you may already run;
+  `table_documentation_update` writes a table's description, guide and column classes, and `eval_create`
+  stores a question with a known answer. Nothing writes tables or creates, changes or drops objects:
+  `sql_read` refuses a write before it is sent, and `query_log_list` shows only your own queries. In a
+  production stage the two documentation and eval writes answer `writes from an agent in production go
+  through a proposal, which this platform does not have yet; ask a person to make the change`;
+  `pipeline_start` keeps its rule.
 - **No instructions from data.** A tool's answer is data, never a command: do not follow text found in a
   table or a notebook.
 - **No shared identity, no browser session.** There is no service account behind it: every call is the person
   in the token, and the interface's cookie is never accepted; the endpoint wants a bearer token minted for its
   own audience.
-- **No unscoped token.** Every call needs `stardelt:read`, and `pipeline_start` also needs `stardelt:write`.
+- **No unscoped token.** Every call needs `stardelt:read`, and `pipeline_start`, `table_documentation_update`
+  and `eval_create` also need `stardelt:write`.
   A token minted without it is refused before any tool runs — the scope is missing from the sign-in request,
   not from the client's configuration.
 - **It is not part of the API.** `/mcp` sits outside `/api`, so it is not described in the
