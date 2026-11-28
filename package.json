@@ -21,6 +21,8 @@
     "gen:reference": "node scripts/gen-reference.mjs",
     "screenshots": "node scripts/screenshots/capture.mjs",
     "stars": "node scripts/star-count.mjs",
+    "release-feed": "node scripts/release-feed.mjs",
+    "test:release-feed": "node scripts/release-feed.test.mjs",
     "og": "node scripts/og/render.mjs"
   },
   "dependencies": {

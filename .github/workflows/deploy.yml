@@ -28,6 +28,10 @@ jobs:
       - run: npm run stars
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - name: Generate the update feed
+        run: npm run --silent release-feed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
