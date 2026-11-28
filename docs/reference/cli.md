@@ -26,6 +26,16 @@ Who Nova thinks you are (JSON).
 
 Check the host, Nova, the sign-in and who you are; each failure names its fix.
 
+## `stardelt agent`
+
+An agent in your terminal: it reads the catalog and data as you, with the platform's model.
+
+| Option | Value | Meaning |
+| --- | --- | --- |
+| `--endpoint` | `NAME` | The ModelEndpoint to use (default: the first reachable one offered to agents). |
+| `--once` | `QUESTION` | Answer one question and exit (0 on an answer, 1 on an error). |
+| `--max-steps` | a value | Model calls per question (default 8). Default: `8`. |
+
 ## `stardelt login`
 
 Sign in once with a code approved in a browser (device flow).
