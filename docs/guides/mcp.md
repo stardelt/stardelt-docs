@@ -105,7 +105,7 @@ read is still the engine's decision, with your grants. `sql_read` returns at mos
 (`NOVA_MCP_QUERY_TIMEOUT_SECS` or `spec.mcp.queryTimeoutSeconds`, 300 at most). One person may make
 60 `tools/call`s a minute, or gets `429` with `Retry-After` (`NOVA_MCP_CALLS_PER_MINUTE`, 600 at most). Writes
 have their own budget of 20 an hour, refused with `429` and `Retry-After: 3600` (`NOVA_MCP_WRITES_PER_HOUR`,
-1 to 600). Each write carries its `reason` on the audit line, and all three share that write budget.
+1 to 600). Each write carries its `reason` on the audit line, and all four share that write budget.
 
 ### Why a run failed
 
