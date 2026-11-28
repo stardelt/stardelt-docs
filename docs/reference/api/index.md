@@ -18,7 +18,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | --- | --- |
 | [/api/access-requests](/docs/reference/api/access-requests) | 4 |
 | [/api/admin](/docs/reference/api/admin) | 1 |
-| [/api/ask](/docs/reference/api/ask) | 3 |
+| [/api/ask](/docs/reference/api/ask) | 5 |
 | [/api/auth](/docs/reference/api/auth) | 1 |
 | [/api/catalog](/docs/reference/api/catalog) | 24 |
 | [/api/compute](/docs/reference/api/compute) | 4 |
@@ -33,6 +33,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/metrics](/docs/reference/api/metrics) | 1 |
 | [/api/migrations](/docs/reference/api/migrations) | 3 |
 | [/api/model-endpoints](/docs/reference/api/model-endpoints) | 1 |
+| [/api/models](/docs/reference/api/models) | 2 |
 | [/api/notebooks](/docs/reference/api/notebooks) | 7 |
 | [/api/openapi.json](/docs/reference/api/openapi.json) | 1 |
 | [/api/pipelines](/docs/reference/api/pipelines) | 6 |
