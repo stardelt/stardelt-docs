@@ -41,7 +41,7 @@ targets:
 | Key | Needed | What it holds | Checked |
 |---|---|---|---|
 | `bundle.name` | yes | the bundle's name | 3 to 40 characters: lower-case letters, digits and dashes |
-| `bundle.ownerGroup` | yes | the group that owns every pipeline of the bundle | a group name: letters, digits, `.`, `_` and `-`, at most 64 characters |
+| `bundle.ownerGroup` | yes | the group that owns every pipeline of the bundle; the first deploy or dashboard import claims the bundle's name for it, and any other group, administrators included, is refused for that name | a group name: letters, digits, `.`, `_` and `-`, at most 64 characters |
 | `variables` | no | each variable by name, with `default` and `description` (both optional) | names start with a lower-case letter and use lower-case letters, digits and `_` (at most 40) |
 | `include` | yes | patterns of the resource files: one pipeline or one stream app per file | every pattern matches a file; no absolute path and no `..` |
 | `files` | no | patterns of the files the pipelines read (the SQL files) | same rules; at most 100 files, each at most 5 MiB; no symbolic link; nothing inside `.git` |
