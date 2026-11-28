@@ -62,6 +62,11 @@ $ stardelt bundle plan . -t prod
 {"action": "would-import-dashboards", "name": "dashboards/shop", "dashboards": 1, "kind": "Dashboard"}
 ```
 
+When a dashboard this bundle imported to the target before no longer matches its folder, the plan
+names it first, with `{"action": "would-update-dashboards", "name": "Shop", "kind": "Dashboard"}`.
+The deploy replaces it. The comparison ignores the export's timestamp, the certification stamp and
+`databases/`, so a re-export with no change shows no row.
+
 `deploy` imports the folders after the pipelines and names the target's databases it mapped:
 
 ```console
