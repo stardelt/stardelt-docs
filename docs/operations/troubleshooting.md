@@ -132,6 +132,56 @@ refuses it. It looks like a database fault but is a host problem, and no chart v
 3. **Set `securityContext.appArmorProfile: Unconfined`** on each pod that signals itself
    (PostgreSQL, ingress-nginx). It is easy to miss one, so this is not recommended.
 
+## PostgreSQL does not come back after the node ran out of disk
+
+**Symptoms.** Every database-backed page fails, Nova restarts with
+
+```text
+Error: refusing to start: cannot connect to the state store: pool timed out while waiting for an open connection
+```
+
+`kubectl -n stardelt get cluster` shows every `Cluster` on `Cluster cannot proceed to reconciliation due
+to an error while interacting with plugins`, and the instance pod is `0/2` in phase `Failed`:
+
+```text
+$ kubectl -n stardelt get pods
+nova-pg-1   0/2   Failed   0   11h
+```
+
+**Cause.** The node filled its ephemeral storage and the kubelet evicted pods
+(`kubectl get events --field-selector reason=Evicted` shows `The node was low on resource:
+ephemeral-storage`). Kubernetes keeps an evicted pod as an object in phase `Failed`, and CloudNativePG
+does not replace an instance whose pod object is still there — so the `Cluster` never reconciles and the
+operator's own log is the only place that mentions the plugin it could not reach. A new pod would be
+evicted again while the node has no room, so free space first.
+
+**Fix.** From `platform/`, in this order:
+
+```bash
+kubectl get events --field-selector reason=Evicted     # what was evicted, and why
+df -h /                                                # the node's disk, on the node itself
+make clean-failed-pods DRY_RUN=1                       # the corpses it would delete
+make clean-failed-pods                                 # delete them
+make verify-pod-leftovers
+```
+
+`make clean-failed-pods` prints one line per pod and then
+`clean-failed-pods: deleted 4 pod(s) older than 60m in stardelt`; with nothing to do it says
+`clean-failed-pods: nothing to delete (no Failed pod older than 60m in stardelt)`. Only pods in phase
+`Failed` older than an hour are touched (`MIN_AGE_MINUTES=120` widens it); it never deletes a running pod.
+
+The operator then creates the instance pods again, and within a few minutes the `Cluster` reads
+`Cluster in healthy state` with `Ready=True`. `make verify-pod-leftovers` must end with
+
+```text
+PASS (no pod older than 60m is in phase Failed; 4 CNPG cluster(s) healthy)
+```
+
+**Never** conclude the databases are healthy from a `Running` pod alone: read the `Cluster` status, which
+is what [the checks page](./checks) reads in `make verify-pod-leftovers` — the row runs in
+`make verify-release`, so a release fails while a cluster is down. A cluster that is healthy and still not
+ready is the AppArmor case above, not this one.
+
 ## Trino refuses to start
 
 **Symptom.** `Error invoking configuration method … setMaxQueryMemoryPerNode`.
