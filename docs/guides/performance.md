@@ -225,12 +225,15 @@ small files — name what to change in the query or the table.
 
 `stardelt skill` prints the Skill the platform ships for AI assistants, and `stardelt skill --write
 .claude/skills` installs it where an assistant looks for project skills
-([install it](./mcp#the-local-server)). On performance it says: run `sql_explain` before a query
-on a table that may be large, name the columns, filter early, aggregate in SQL and add a `LIMIT` — never
-`SELECT *` on a big table — and when an answer comes back `truncated` or with a hint, narrow the question
-instead of asking for more rows. It also tells the assistant to read a slow query's profile before
-proposing a faster one, so the suggestion is about the statement that was slow and not a guess. If your
-assistant does not already have these rules, install the Skill and ask it to read the page.
+([install it](./mcp#the-local-server)). With `--write`, it also writes `performance.md` into a `reference` folder
+beside `SKILL.md`: the seven rules of this page, rendered from the same source. The Skill tells the
+assistant to read that file before it writes a heavier job. On performance it says: run `sql_explain`
+before a query on a table that may be large, name the columns, filter early, aggregate in SQL and add a
+`LIMIT` — never `SELECT *` on a big table — and when an answer comes back `truncated` or with a hint,
+narrow the question instead of asking for more rows. It also tells the assistant to read a slow query's
+profile before proposing a faster one, so the suggestion is about the statement that was slow and not a
+guess. If your assistant does not already have these rules, install the Skill and ask it to read the
+page.
 
 ## Where to go next
 

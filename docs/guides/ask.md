@@ -35,8 +35,9 @@ result on **Admin → Models**.
 page. The panel takes 420 px on a wide screen and the whole screen on a phone.
 
 Type the question in the box at the bottom and press `↵`, or pick one of the example questions the
-panel offers for the tables you read. While it works, the panel names the step it is in:
-**Finding tables…**, then **Writing SQL…**, then **Checking as you…**.
+panel offers for the tables you read. While it works in agent mode, each tool call appears the moment
+it returns, with a one-line summary, followed by a pulsing `working…` row. In SQL mode, the panel names
+the step it is in: **Finding tables…**, then **Writing SQL…**, then **Checking as you…**.
 
 Your next message continues the conversation. The Agent sees your last 10 questions and its answers in words
 since **New question**, so "and per month?" or "why that table?" works after any answer. In SQL mode, a
@@ -44,6 +45,13 @@ follow-up refines the last statement, as before.
 **New question**, under the box, starts over.
 
 `↑` in an empty box recalls your last question. `Escape` closes the panel.
+
+### Full screen
+
+**Open full screen** in the panel's header opens the Agent at `/agent` and takes the conversation with
+it. The conversation runs down the left, with **Model** and **New question** at its foot. On the right,
+each tool call is a row: what it did and, for a query, its first 10 rows. The answer follows. On a
+phone, the work stacks under the conversation.
 
 ### Choose the model
 
