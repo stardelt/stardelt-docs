@@ -79,7 +79,9 @@ Empty, the list says `No questions yet.`
 ## What comes back
 
 When the chosen model can use tools (its probe says so), the Agent works in **agent mode**. It looks
-things up as you (the catalog, a table's documentation, read-only queries) and answers in words. A
+things up as you (the catalog, a table's documentation, read-only queries) and answers in words. In a
+development stage it may also write: a table's documentation, an eval question, or a notebook it wrote
+(`notebook_save`, 1 to 200 cells, a new version every time). In production it only reads. A
 **Steps** list under the answer names each tool it used. The SQL of its last query comes with **Open in
 SQL editor**. When the model cannot use tools, the panel answers with one statement as described below
 and says `SQL only: this model cannot use tools.`
@@ -143,11 +145,15 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 
 ## What it does not do
 
-- It does not run the statement, and it does not read a row: the only statement Nova sends to the engine
-  is the `EXPLAIN` of the model's statement.
+- **SQL mode** does not run the statement and does not read a row: the only statement Nova sends to
+  the engine is the `EXPLAIN` of the model's statement.
 - It does not run a statement that changes data: it writes it for you to review and run.
-- It does not write. A statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`, `SHOW`,
-  `DESCRIBE`, `TABLE`) is refused before the check, and `EXPLAIN ANALYZE` is refused with it.
+- **Agent mode** runs read-only SQL as you (`sql_read`), at most 200 rows per query, and it never
+  starts a pipeline: `pipeline_start` is not offered to it.
+- It never writes data. A statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`,
+  `SHOW`, `DESCRIBE`, `TABLE`) is refused before the check, and `EXPLAIN ANALYZE` is refused with
+  it. The only writes it may make are the documentation, eval and notebook writers above, and only
+  in a development stage.
 - It does not answer about a table you cannot see, and it does not see a row of the tables it can.
 
 ## When it does not work
