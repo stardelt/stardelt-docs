@@ -45,6 +45,19 @@ starts from the same tables, checks again that you may read each one, and shows 
 
 `↑` in an empty box recalls your last question. `Escape` closes the panel.
 
+### Choose the model
+
+The model line at the foot of the panel is a select: **Auto**, the default, or one of the ready endpoints.
+Under it the panel says where your prompts go: `cloud · prompts leave your cluster`,
+`on-premise · prompts stay here`, or on Auto `may use a cloud model · prompts may leave your cluster` when any
+ready endpoint runs at a provider.
+
+**Auto** ranks the ready endpoints by how well they passed this catalog's [evals](/docs/guides/evals) over the
+last 30 days. If the first fails upstream (no answer, an error, a provider's rate limit, or an answer
+not in the expected shape), it asks the next one, once. Your own spent budget is never a reason to fall
+back. Each answer says `answered by <model>`, and after a fallback `after <endpoint> failed`. This
+browser keeps your choice.
+
 ## History
 
 **History** in the panel's header lists your last 20 questions, newest first: the question, and the check
@@ -95,8 +108,9 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 
 - **Visibility** — the Agent searches the catalog as you. It offers the model only tables your groups may see,
   and it answers about no other table.
-- **Five candidates** — one question considers at most five tables, from the catalog search for your
-  question.
+- **Five candidates** — one question considers at most five tables, searched in every catalog you may
+  browse (bronze, silver and gold first). A table you name in full, such as `silver.shop.stg_customers`,
+  is taken first.
 - **Budget** — the question is a model call, so your group's monthly token budget applies. When the
   budget is spent the answer is a `429` and the panel shows its sentence as a calm notice, not as a
   failure of your question.

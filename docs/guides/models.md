@@ -111,7 +111,7 @@ model is usable before anyone depends on it. One round sends three calls:
 | Call | What it proves |
 |---|---|
 | A plain chat: `Reply with one short sentence about lakes.` | The endpoint answers at all. |
-| The same chat with one tool, `sql_explain` | The endpoint returns a tool call — without it the model cannot ask for a query's plan. |
+| `Use the sql_explain tool to check this SQL statement without running it: SELECT 1`, with that one tool offered and asked for by name | The endpoint returns a tool call. Without it the model cannot ask for a query's plan. A server that refuses `tool_choice` is asked once more without it. |
 | The same chat asking for a JSON object with `sql` and `explanation` | The endpoint honours `response_format` — without it the model cannot answer in the shape the interface reads. |
 
 A fourth request, `GET <url>/models`, is best effort: it only fills `status.contextTokens` from the
