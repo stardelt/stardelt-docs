@@ -49,7 +49,7 @@ API's sentence in red, and nothing is stored.
 ## Run a catalog's evals
 
 On the Evals page, **Run** in a row runs that question and **Run all** runs every question you may run, one after
-the other. You may run a question if you are an administrator or a member of its owner group. The page asks Ask,
+the other. You may run a question if you are an administrator or a member of its owner group. The page asks the Agent,
 runs the answer as you and records it, so the verdict appears in **Last run**.
 
 From the command line, `stardelt evals run` asks every question of a catalog, runs the answer and records the
@@ -63,7 +63,7 @@ Which region sold the most?  FAIL     the answer's rows differ from the expected
 What is the newest order?    FAIL     the answer carried no SQL
 ```
 
-For each question the command asks Ask, runs the SQL the answer carried **read-only as you**, and
+For each question the command asks the Agent, runs the SQL the answer carried **read-only as you**, and
 posts the result to Nova, which compares it with the expected answer and prints `PASS` or `FAIL` with
 the reason. The rows are compared **in Nova**: they never go to the model.
 
@@ -128,4 +128,4 @@ $ echo $?
 
 The exit code is what fails the step: `1` when an eval failed, `2` when the API answered an error,
 and a green build only at `0`. Give the step the same credentials and endpoint that a person uses:
-the run asks Ask with your identity and executes the answer as you.
+the run asks the Agent with your identity and executes the answer as you.

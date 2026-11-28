@@ -199,7 +199,7 @@ administrator removes the three `shop_dev` schemas when the space is needed.
 
 ## What this example does not show
 
-- **The assistant.** Ask needs a `ModelEndpoint` ([connect a model endpoint](./models)), and the
+- **The assistant.** The Agent needs a `ModelEndpoint` ([connect a model endpoint](./models)), and the
   development install has none, so no AI feature is on.
 - **A scheduled run.** The `dev` target has no schedule and the development deploy drops the one in the
   pipeline files; schedules are what the `prod` target is for ([Schedule and run](./schedule)).

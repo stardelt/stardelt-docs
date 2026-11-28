@@ -1,15 +1,15 @@
 ---
-title: "Ask about your data"
-sidebar_label: "Ask about your data"
+title: "Agent: ask about your data"
+sidebar_label: "Agent"
 slug: /guides/ask
 description: "Turn a question in words into one read-only SQL statement that Nova checks as you before you run it."
 ---
 
-# Ask about your data
+# Agent: ask about your data
 
-## What Ask is
+## What the Agent is
 
-Ask turns a question in words into one read-only SQL statement. Nova finds the tables you may see that
+The Agent turns a question in words into one read-only SQL statement. Nova finds the tables you may see that
 match the question, a model endpoint connected by your administrator writes the statement, and Nova
 checks it with `EXPLAIN` **as you** before it answers — with the tables the statement reads. Nova never
 runs the statement: you do, from the SQL editor.
@@ -23,7 +23,7 @@ After a model, a guide or a schema changes, [an eval](/docs/guides/evals) asks t
 ## What it needs
 
 An administrator connects a [model endpoint](./models.md) with `purposes: [ask]` and waits until its
-probe answers `Ready`. That is the whole switch: there is no separate setting for Ask.
+probe answers `Ready`. That is the whole switch: there is no separate setting for the Agent.
 
 When no endpoint is both `Ready` and asked for the `ask` purpose, Nova does not show the button. Nova
 gives the question to the first such endpoint in name order. An administrator sees each endpoint's probe
@@ -32,15 +32,15 @@ appears and disappears with it.
 
 ## Ask a question
 
-**Ask** (`✦ Ask`) sits in the top bar, left of **Apps**, and `⌘J` / `Ctrl+J` opens and closes it from any
+**Agent** (`✦ Agent`) sits in the top bar, left of **Apps**, and `⌘J` / `Ctrl+J` opens and closes it from any
 page. The panel takes 420 px on a wide screen and the whole screen on a phone.
 
 Type the question in the box at the bottom and press `↵`, or pick one of the example questions the
 panel offers for the tables you read. While it works, the panel names the step it is in:
 **Finding tables…**, then **Writing SQL…**, then **Checking as you…**.
 
-After an answer with SQL, your next message refines it ("only org domains", "per year instead"). Ask starts
-from the same tables, checks again that you may read each one, and shows the model the statement it wrote.
+After an answer with SQL, your next message refines it ("only org domains", "per year instead"). The Agent
+starts from the same tables, checks again that you may read each one, and shows the model the statement it wrote.
 **New question**, under the box, starts over.
 
 `↑` in an empty box recalls your last question. `Escape` closes the panel.
@@ -93,7 +93,7 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 
 ## Limits
 
-- **Visibility** — Ask searches the catalog as you. It offers the model only tables your groups may see,
+- **Visibility** — the Agent searches the catalog as you. It offers the model only tables your groups may see,
   and it answers about no other table.
 - **Five candidates** — one question considers at most five tables, from the catalog search for your
   question.
@@ -115,7 +115,7 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 
 | What you see | What it means |
 |---|---|
-| No **Ask** button | No endpoint with the `ask` purpose is `Ready`. An administrator connects one; see [Connect a model endpoint](./models.md). |
+| No **Agent** button | No endpoint with the `ask` purpose is `Ready`. An administrator connects one; see [Connect a model endpoint](./models.md). |
 | "I found no table you can see that matches. Try the table's name, or browse the Catalog." | The catalog search found no table for your question. Name the table, or look it up in **Catalog**. |
 | `✕ Not runnable: …` after two attempts | The model wrote a statement the engine would not run as you. The statement is still shown, with **Open in SQL editor**, so you can fix it there. |
 | The `429` sentence about your group's budget | The month's token budget is spent. Ask an administrator to raise the quota. |

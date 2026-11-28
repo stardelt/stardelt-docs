@@ -46,7 +46,7 @@ with `Jwt is missing`, and so is a token without the `spark-connect` audience);
 `gold.shop.daily_revenue`; its write half, `make verify-spark-group-write`, runs nightly.
 
 Nine more need a shipped surface or a write that a converged cluster does not promise.
-`make verify-ask` walks Ask against a stub model: a keyless `ModelEndpoint` is probed `Ready` and one
+`make verify-ask` walks the Agent against a stub model: a keyless `ModelEndpoint` is probed `Ready` and one
 question comes back as a statement `EXPLAIN` accepted as the caller; it deletes the stub on every exit.
 `make verify-cli` runs the shipped CLI as `demo` — `whoami`, a query, the bundle, the skill, the
 deployment history, and a signed-out exit 3 — from a cached virtualenv. `make verify-usage` walks the

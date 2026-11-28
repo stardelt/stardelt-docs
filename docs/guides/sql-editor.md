@@ -61,7 +61,7 @@ for that table through the `sql` URL parameter, for example
 and a second tab can open the same statement. Links from the query log and the command palette use the
 same parameter.
 
-**Open in SQL editor** in [Ask about your data](./ask.md) uses the same parameter: the statement Ask
+**Open in SQL editor** in [the Agent](./ask.md) uses the same parameter: the statement the Agent
 answers with arrives here filled in and not run.
 
 ## Run a query

@@ -129,8 +129,8 @@ Groups appear in this order; typing filters the rows, and `Enter` opens the row.
 - **Saved queries** — matched on title or statement; `Enter` puts the statement in the SQL editor.
 - **Actions** — `New query`, `Load data`, `Query log`, `Preferences`, `Switch theme`: the first four open
   their page, the last flips the theme.
-- **Ask** — with a question typed and a model endpoint ready, the last row is `Ask: <your question>`,
-  opening the [Ask panel](./ask.md); nothing typed, no row.
+- **Agent** — with a question typed and a model endpoint ready, the last row is `Agent: <your question>`,
+  opening the [Agent panel](./ask.md); nothing typed, no row.
 
 ### Keyboard
 
