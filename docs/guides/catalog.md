@@ -166,7 +166,7 @@ shows each one: its expression, `Counted over` its time column, its dimensions a
 owner adds one with **+ Add a metric** and removes one with **Delete**, then **Confirm delete**; other readers see
 the part once a definition exists. `POST /api/catalog/tables/{ns}/{tbl}/metrics` and
 `stardelt metric definitions-create` do the same from a script, and anyone who may see the table lists the
-definitions with `stardelt metric definitions-list`. Ask and the `table_documentation` tool give the model the
+definitions with `stardelt metric definitions-list`. The Agent and the `table_documentation` tool give the model the
 definitions with the table's documentation, so an answer about `daily_revenue` uses the owners' expression.
 
 While the list is empty and someone may add one, the card reads `No verified queries yet. Add the question the
