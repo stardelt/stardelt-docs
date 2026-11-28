@@ -73,7 +73,13 @@ Empty, the list says `No questions yet.`
 
 ## What comes back
 
-Each answer is one card:
+When the chosen model can use tools (its probe says so), the Agent works in **agent mode**. It looks
+things up as you (the catalog, a table's documentation, read-only queries) and answers in words. A
+**Steps** list under the answer names each tool it used. The SQL of its last query comes with **Open in
+SQL editor**. When the model cannot use tools, the panel answers with one statement as described below
+and says `SQL only: this model cannot use tools.`
+
+Each single-statement answer is one card:
 
 - **The sentence** — what the statement answers, written by the model.
 - **The statement** — one `SELECT` or `WITH` query, with **Copy**.

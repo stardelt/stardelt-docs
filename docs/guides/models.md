@@ -206,7 +206,11 @@ A keyless endpoint is probed too; an absent key file is only an error when the e
 
 The resource, the key projection, the probe and the **Admin → Models** page are what exists today.
 The page lists and probes endpoints and shows the calls; it does not create endpoints. An endpoint with
-the `ask` purpose drives [the Agent](./ask.md); the agent proxy is a later slice. Meanwhile
+the `ask` purpose drives [the Agent](./ask.md). An endpoint with the `agents` purpose is also offered through
+Nova's model proxy, `https://<your Nova>/api/models/<endpoint>/v1`. It is OpenAI-compatible, takes the
+person's own Nova token as its API key, caps `max_tokens` at 4096, refuses streaming for now, and budgets
+and records every call like an Agent call. That is how [`stardelt agent`](/docs/guides/agent-terminal) reaches the
+model without holding its key. Meanwhile
 the resource is the interface: see the
 [`ModelEndpoint` reference](../reference/resources/modelendpoint.md) for every field, and
 [AI assistants (MCP)](./mcp.md) for the assistants that bring their own model.
