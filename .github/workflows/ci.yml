@@ -19,6 +19,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run --silent test:release-feed
       - run: npm run typecheck
       - run: node scripts/check-images.mjs
       - run: npm run check:sidebars

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "version": "0.0.4",
+      "releasedAt": "2026-11-26T07:56:56Z",
+      "notesUrl": "https://github.com/stardelt/stardelt/releases/tag/v0.0.4",
+      "versionsUrl": "https://github.com/stardelt/stardelt/releases/download/v0.0.4/versions.yaml",
+      "prerelease": false
+    }
+  ]
+}
