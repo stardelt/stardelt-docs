@@ -39,8 +39,9 @@ Type the question in the box at the bottom and press `↵`, or pick one of the e
 panel offers for the tables you read. While it works, the panel names the step it is in:
 **Finding tables…**, then **Writing SQL…**, then **Checking as you…**.
 
-After an answer with SQL, your next message refines it ("only org domains", "per year instead"). The Agent
-starts from the same tables, checks again that you may read each one, and shows the model the statement it wrote.
+Your next message continues the conversation. The Agent sees your last 10 questions and its answers in words
+since **New question**, so "and per month?" or "why that table?" works after any answer. In SQL mode, a
+follow-up refines the last statement, as before.
 **New question**, under the box, starts over.
 
 `↑` in an empty box recalls your last question. `Escape` closes the panel.
@@ -121,6 +122,7 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
   budget is spent the answer is a `429` and the panel shows its sentence as a calm notice, not as a
   failure of your question.
 - **Length** — a question is 1 to 2000 characters.
+- **Thread: 10** — the Agent sees the last 10 turns since **New question**.
 - **Kept: 20** — the last 20 questions per person; older ones are dropped.
 
 ## What it does not do
