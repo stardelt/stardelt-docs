@@ -18,17 +18,16 @@ runs the statement: you do, from the SQL editor.
   guide and column names and descriptions of at most five candidate tables. The model is told to follow a guide.
 - **What it never sends** — a row, a result, or the endpoint's key.
 
-After a model, a guide or a schema changes, [an eval](/docs/guides/evals) asks the questions whose answers you know and says whether they still pass.
+After a model, a guide or a schema changes, [an eval](/docs/guides/evals) asks questions whose answers are known and says whether they still pass.
 
 ## What it needs
 
 An administrator connects a [model endpoint](./models.md) with `purposes: [ask]` and waits until its
-probe answers `Ready`. That is the whole switch: there is no separate setting for the Agent.
+probe answers `Ready`. That is the whole switch: there is no separate Agent setting.
 
 When no endpoint is both `Ready` and asked for the `ask` purpose, Nova does not show the button. Nova
 gives the question to the first such endpoint in name order. An administrator sees each endpoint's probe
-result on **Admin → Models**; a change of readiness needs nothing more than the endpoint — the button
-appears and disappears with it.
+result on **Admin → Models**.
 
 ## Ask a question
 
