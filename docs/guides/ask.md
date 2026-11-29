@@ -35,7 +35,10 @@ result on **Admin → Models**.
 ## Ask a question
 
 **Agent** (`✦ Agent`) sits in the top bar, left of **Apps**, and `⌘J` / `Ctrl+J` opens and closes it from any
-page. The panel takes 420 px on a wide screen and the whole screen on a phone.
+page. On a wide screen the panel opens at 420 px. Drag its left edge to make it wider, up to 960 px or as
+much as the window leaves. Your browser remembers the width. **Wider** and **Narrower** in its header
+jump between the two ends, and a double click on the edge puts it back to 420 px. On a phone it takes the
+whole screen.
 
 Type the question in the box at the bottom and press `↵`, or pick one of the example questions the
 panel offers for the tables you read. While it works in agent mode, each tool call appears the moment
@@ -99,6 +102,10 @@ development stage it may also write: a table's documentation, an eval question, 
 **Steps** list under the answer names each tool it used. The SQL of its last query comes with **Open in
 SQL editor**. When the model cannot use tools, the panel answers with one statement as described below
 and says `SQL only: this model cannot use tools.`
+
+Agent mode uses Nova's [MCP endpoint](./mcp.md#turn-it-on) to call its tools. On an install where that
+endpoint is off, the Agent says so instead of answering: `agent mode needs Nova's MCP endpoint, and it is
+off on this install`, followed by how to turn it on.
 
 The answer is formatted: bold, lists, tables and code blocks show as such. HTML the model writes shows as
 text, a link is a link only when it starts with `https://`, `http://` or `/`, and an image is never loaded.
