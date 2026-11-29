@@ -40,10 +40,11 @@ much as the window leaves. Your browser remembers the width. **Wider** and **Nar
 jump between the two ends, and a double click on the edge puts it back to 420 px. On a phone it takes the
 whole screen.
 
-Type the question in the box at the bottom and press `↵`, or pick one of the example questions the
-panel offers for the tables you read. While it works in agent mode, each tool call appears the moment
-it returns, with a one-line summary, followed by a pulsing `working…` row. In SQL mode, the panel names
-the step it is in: **Finding tables…**, then **Writing SQL…**, then **Checking as you…**.
+Type the question in the box at the bottom, or pick one of the example questions the panel offers for
+the tables you read. `Enter` sends it, and `Shift+Enter` starts a new line; the box grows up to eight
+lines. While the Agent works, each step appears the moment it returns, with a one-line summary,
+followed by `working… <s> s`. **Stop**, in place of the send button, ends the question and marks it
+`Stopped`.
 
 Your next message continues the conversation. The Agent sees your last 10 questions and its answers in words
 since **New question**, so "and per month?" or "why that table?" works after any answer. In SQL mode, a
@@ -54,10 +55,10 @@ follow-up refines the last statement, as before.
 
 ### Full screen
 
-**Open full screen** in the panel's header opens the Agent at `/agent` and takes the conversation with
-it. The conversation runs down the left, with **Model** and **New question** at its foot. On the right,
-each tool call is a row: what it did and, for a query, its first 10 rows. The answer follows. On a
-phone, the work stacks under the conversation.
+**Open full screen** in the panel's header opens the Agent at `/agent` and takes the conversation
+along, so your next question continues it. The page is one conversation column with **History**
+beside it, where **New conversation** starts over. On a phone, **History** in the page header opens it
+as a drawer. Answers look the same as in the panel.
 
 ### Choose the model
 
@@ -98,9 +99,12 @@ Empty, the list says `No questions yet.`
 When the chosen model can use tools (its probe says so), the Agent works in **agent mode**. It looks
 things up as you (the catalog, a table's documentation, read-only queries) and answers in words. In a
 development stage it may also write: a table's documentation, an eval question, or a notebook it wrote
-(`notebook_save`, 1 to 200 cells, a new version every time). In production it only reads. A
-**Steps** list under the answer names each tool it used. The SQL of its last query comes with **Open in
-SQL editor**. When the model cannot use tools, the panel answers with one statement as described below
+(`notebook_save`, 1 to 200 cells, a new version every time). In production it only reads. Under the
+words, **Result** shows the last query's first 10 rows (**Show all** goes up to 50, and the count
+follows), and a closed **SQL** holds that statement with **Copy** and **Open in SQL editor**.
+**Sources** lists the tables it used. A muted row at the foot holds **Worked · &lt;n&gt; steps** (each tool
+it called, with what it found), **Thinking** when the model sent its reasoning, 👍 and 👎, and which
+model answered. When the model cannot use tools, the panel answers with one statement as described below
 and says `SQL only: this model cannot use tools.`
 
 Agent mode uses Nova's [MCP endpoint](./mcp.md#turn-it-on) to call its tools. On an install where that
