@@ -76,7 +76,8 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `tables_at_risk` | Every table with a freshness promise, red first: status (red, amber or green), the newest write and the next deadline; takes `catalog`, optional |
 | `table_documentation` | A table's description, owner group, domain, tags, column notes, usage guide and metric definitions; takes `namespace` and `table` (`catalog` if ambiguous) |
 | `table_documentation_update` | Write a table's description, guide or column classes — only its owners; needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `namespace`, `table` and any of `description`, `guide`, `columnClasses` |
-| `catalog_search` | The tables that match a word |
+| `catalog_search` | The tables that match a word — in every catalog you may browse when you give no `catalog`, and each match names its catalog; takes `query` and optional `catalog` and `limit` |
+| `my_access` | What you may do in each catalog you can see — browse, select, write, create or manage — through which of your groups, and which groups may write each catalog; takes no arguments. Use it before proposing a change and to explain a refusal |
 | `data_products` | The tables a catalog publishes as data products: lifecycle, owner group, domain and, when deprecated, the replacing table; takes `catalog` and `domain`, both optional |
 | `evals` | The questions with known answers that check the Agent in one catalog, each with its newest verdict: passed, or failed and why; takes `catalog`, optional |
 | `eval_create` | Store a question with a known answer, owned by one of your groups; needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `reason` and optional `catalog`, `ownerGroup`, `question`, `expected` |
