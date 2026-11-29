@@ -71,11 +71,14 @@ browser keeps your choice.
 
 ## History
 
-**History** in the panel's header lists your last 20 questions, newest first: the question, and the check
-line when the answer had one (`✓ checked`, `✕ not runnable`).
+**History** in the panel's header lists your conversations: pinned ones first, then the one with the newest
+turn. Each row shows the first question, how many turns the conversation holds and how long ago its last
+turn was (`2 turns · 4 h ago`).
 
-Click one to see the answer again. It is kept as text — opening it does not ask the model and does not run
-SQL.
+Open one and every turn comes back: the answer in words, the steps it took, its statement and any `Not run`
+draft. Opening it does not ask the model and does not run SQL. Query results are not kept, so a step shows
+what it did but not its rows. Your next question continues that conversation, and **New question** starts a
+new one.
 
 Each row has **Pin** and **Delete**. A pinned conversation is listed first, under **Pinned**, and is kept
 for good. It does not count toward the 20, and you can pin at most 20. Pinning a 21st answers `at most 20
@@ -153,8 +156,8 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
   failure of your question.
 - **Length** — a question is 1 to 2000 characters.
 - **Thread: 10** — the Agent sees the last 10 turns since **New question**.
-- **Kept: 20** — the last 20 unpinned questions per person; older ones are dropped. Pinned ones stay (at
-  most 20).
+- **Kept: 20** — the newest 20 unpinned conversations per person; an older one is dropped with all its
+  turns. Pinned ones stay whole (at most 20).
 
 ## What it does not do
 
