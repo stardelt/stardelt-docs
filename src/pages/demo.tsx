@@ -235,7 +235,7 @@ export default function Demo(): ReactNode {
           </p>
           <div className={styles.starRow}>
             <StarButton variant="band" />
-            <Link to="/docs/getting-started/quickstart">Start the quickstart →</Link>
+            <Link to="/docs/getting-started/quickstart">Run the quickstart →</Link>
           </div>
         </section>
       </main>
