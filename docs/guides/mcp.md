@@ -7,8 +7,8 @@ description: "Connect an AI assistant to your install, through the hosted Nova e
 
 # AI assistants (MCP)
 
-An assistant reaches the platform in two ways: through the **hosted endpoint** on Nova, which needs nothing
-installed and signs you in once, or through the **local server**, `stardelt mcp serve` from the stardelt
+An assistant reaches the platform two ways: the **hosted endpoint** on Nova, which needs nothing
+installed and signs you in once, or the **local server**, `stardelt mcp serve` from the stardelt
 package ([Python](python.md)).
 
 ## The hosted endpoint
@@ -41,7 +41,7 @@ On an existing realm, `make sync-mcp-client` creates or converges the `stardelt-
 
 ### Connect an assistant
 
-A client that supports OAuth protected-resource metadata signs you in on the first call. This is the lab's
+A client that supports OAuth protected-resource metadata signs you in on the first call. The lab's
 address:
 
 ```bash
@@ -72,19 +72,19 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `platform_status` | Whether the platform is up, and each component's version |
 | `catalog_list` | The catalogs, schemas and tables you may see |
 | `catalog_describe` | The columns, types and comment of one table |
-| `table_health` | Whether a table is as fresh as its owner promised: status, deadline, newest write; takes `namespace`, `table` (`catalog` if ambiguous) |
-| `tables_at_risk` | Every table with a freshness promise, red first: status (red, amber or green), the newest write and the next deadline; takes `catalog`, optional |
+| `table_health` | Whether a table is as fresh as promised: status, deadline, newest write; takes `namespace`, `table` (`catalog` if ambiguous) |
+| `tables_at_risk` | Every table with a freshness promise, red first: status, the newest write and the next deadline; takes `catalog`, optional |
 | `table_documentation` | A table's description, owner group, domain, tags, column notes, usage guide and metric definitions; takes `namespace` and `table` (`catalog` if ambiguous) |
 | `table_documentation_update` | Write a table's description, guide or column classes — only its owners; needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `namespace`, `table` and any of `description`, `guide`, `columnClasses` |
-| `catalog_search` | The tables that match a word — in every catalog you may browse when you give no `catalog`, and each match names its catalog; takes `query` and optional `catalog` and `limit` |
-| `my_access` | What you may do in each catalog you can see — browse, select, write, create or manage — through which of your groups, and which groups may write each catalog; takes no arguments. Use it before proposing a change and to explain a refusal |
+| `catalog_search` | The tables that match a word; without `catalog`, every catalog you may browse |
+| `my_access` | What you may do in each catalog, and which groups may write it |
 | `data_products` | The tables a catalog publishes as data products: lifecycle, owner group, domain and, when deprecated, the replacing table; takes `catalog` and `domain`, both optional |
 | `evals` | The questions with known answers that check the Agent in one catalog, each with its newest verdict: passed, or failed and why; takes `catalog`, optional |
 | `eval_create` | Store a question with a known answer, owned by one of your groups; needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `reason` and optional `catalog`, `ownerGroup`, `question`, `expected` |
 | `sql_read` | One read-only statement (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE` or `EXPLAIN`); at most 200 rows and 60 seconds |
 | `sql_explain` | The plan of one read-only statement, without running it (`EXPLAIN`, never `EXPLAIN ANALYZE`) |
 | `query_log_list` | Your own recent queries: state, duration, statement preview |
-| `query_log_profile` | Where a finished query spent its time — plan, operator statistics, spilled bytes, hints; takes the `id` from `query_log_list` |
+| `query_log_profile` | Where a query spent its time — plan, operator statistics, spilled bytes, hints; takes `id` from `query_log_list` |
 | `query_log_history` | Same statement's last 20 runs by that person, with median wall time and whether this run is slower; takes `id` |
 | `pipeline_list` | The pipelines you may see: owner group, schedule, state and last run |
 | `pipeline_runs` | Recent runs of those pipelines, newest first; narrow with `pipeline`, `state` and `limit` (at most 100) |
@@ -94,11 +94,11 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `verified_queries` | Questions about a table that its owners answered with verified SQL — prefer these over writing new SQL; takes `namespace`, `table` (`catalog` if ambiguous) |
 | `pipeline_start` | Start one run now — the interface's **Run now**; needs `stardelt:write`, a `reason` for the audit line and `pipeline` (`<namespace>/<name>`) |
 | `notebooks_list` | The latest published version of every notebook in your groups: group, name, object version, when it was uploaded and by whom; takes no arguments |
-| `notebook_read` | What a published notebook computes: the type and source of every code and markdown cell, never an output, cut at 8 000 characters; takes `group`, `name` and an optional `version` |
+| `notebook_read` | What a published notebook computes: the type and source of every code and markdown cell, never an output, cut at 8 000 characters; takes `group`, `name` and optional `version` |
 | `notebook_save` | Publish a notebook of 1 to 200 cell sources as a new immutable version — only a member of the group, needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `group`, `name`, `cells` and `reason` |
-| `dashboards_list` | The dashboards one of your bundles imported: Superset's id, the title, the target, the commit and the normalized export hash the import stamped; takes `bundle` and `ownerGroup` |
+| `dashboards_list` | The dashboards one of your bundles imported: Superset's id, the title, the target, the commit and the export hash the import stamped; takes `bundle` and `ownerGroup` |
 
-Every tool runs as you, with your own grants; all but the four write tools — `pipeline_start`, `table_documentation_update`, `eval_create` and `notebook_save` — are read-only. An answer is cut at
+Every tool runs as you, with your own grants; all but the four write tools are read-only. An answer is cut at
 20 000 characters, and each call writes one `audit` line — who, which client, which tool, ok or error, how
 long and a SHA-256 of the arguments, never the arguments. `sql_read` and `sql_explain` run one statement and
 nothing else: a write, a second statement or `EXPLAIN ANALYZE` is refused before anything is sent; what it may
@@ -111,7 +111,7 @@ have their own budget of 20 an hour, refused with `429` and `Retry-After: 3600` 
 
 ### Why a run failed
 
-The same path a person walks in the interface:
+The same path the interface walks:
 
 1. `pipeline_runs` with `state: "failed"` lists the failed runs, newest first.
 2. `pipeline_run` with `pipeline` (`<namespace>/<name>`) and `run_id` shows the run's tasks and their states —
