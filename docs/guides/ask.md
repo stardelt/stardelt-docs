@@ -60,6 +60,11 @@ along, so your next question continues it. The page is one conversation column w
 beside it, where **New conversation** starts over. On a phone, **History** in the page header opens it
 as a drawer. Answers look the same as in the panel.
 
+Under the box, **Managed pod** shows your own agent pod: its state (`not running`, `Pending`, `Running`,
+`Stopped` or `Failed`, with the reason) and how long it waits without a call before it stops. **Start**
+starts it with the model you chose, and **Stop** stops it. It runs as you and nobody else. Where an
+administrator has not set up managed pods, the line does not appear; administrators see the reason instead.
+
 ### Choose the model
 
 The model line at the foot of the panel is a select: **Auto**, the default, or one of the ready endpoints.
@@ -79,10 +84,12 @@ browser keeps your choice.
 turn. Each row shows the first question, how many turns the conversation holds and how long ago its last
 turn was (`2 turns · 4 h ago`).
 
-Open one and every turn comes back: the answer in words, the steps it took, its statement and any `Not run`
-draft. Opening it does not ask the model and does not run SQL. Query results are not kept, so a step shows
-what it did but not its rows. Your next question continues that conversation, and **New question** starts a
-new one.
+Open one and every turn comes back: the answer in words, the steps it took, its statement, any `Not run`
+draft, and any proposal with what became of it: `Ran as you`, `Rejected — nothing ran`,
+`Failed — the engine refused it`, or `Expired — nothing ran` when its 15 minutes passed undecided. A
+proposal still open can be approved from there. Opening it does not ask the model and does not run SQL.
+Query results are not kept, so a step shows what it did but not its rows. Your next question continues that
+conversation, and **New question** starts a new one.
 
 Each row has **Pin** and **Delete**. A pinned conversation is listed first, under **Pinned**, and is kept
 for good. It does not count toward the 20, and you can pin at most 20. Pinning a 21st answers `at most 20
@@ -107,6 +114,12 @@ it called, with what it found), **Thinking** when the model sent its reasoning, 
 model answered. When the model cannot use tools, the panel answers with one statement as described below
 and says `SQL only: this model cannot use tools.`
 
+A statement that only reads (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE`, or `EXPLAIN`
+without `ANALYZE`) has **Run** beside **Copy**. **Run** runs it as you, as the SQL editor would, and the
+result appears under it: the first 20 rows, **Show more** for 100 more at a time up to 500, and
+`<n> rows · <ms> ms`. **Run again** and **Open in SQL editor** follow. The result stays on the page: it is
+not sent to the model and History does not keep it. A statement that changes data never has **Run**.
+
 Agent mode uses Nova's [MCP endpoint](./mcp.md#turn-it-on) to call its tools. On an install where that
 endpoint is off, the Agent says so instead of answering: `agent mode needs Nova's MCP endpoint, and it is
 off on this install`, followed by how to turn it on.
@@ -117,7 +130,7 @@ Only its description shows.
 
 Ask the Agent to change data ("add 100 customers to bronze.shop.customers") and it looks up the table's columns, then **proposes** one statement: an `INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS`. Nothing runs. The answer carries a card headed `Not run — you decide`, with the statement, the Agent's reason, **Approve**, **Reject** and how many minutes are left.
 
-**Approve** runs the statement as you, exactly as the SQL editor would. The engine and the catalog decide whether you may write, and Nova adds no right. The card then says `Approved · <n> rows`, or `Failed:` with the engine's own sentence. **Reject** runs nothing. A proposal lasts 15 minutes and can be decided once. Every decision is written to the audit log with the start of the statement, never a row it touched. This works the same way in every stage, production included.
+**Approve** runs the statement as you, exactly as the SQL editor would. The engine and the catalog decide whether you may write, and Nova adds no right. The card's header then says what happened: `Ran as you` with `Approved · <n> rows`, `Failed — the engine refused it` with the engine's own sentence, or `Rejected — nothing ran`. **Reject** runs nothing. A proposal lasts 15 minutes and can be decided once. Every decision is written to the audit log with the start of the statement, never a row it touched. This works the same way in every stage, production included.
 
 Some models write the statement in their answer instead of proposing it. Then it appears under `Not run — review it, then run it yourself`, with **Copy** and **Open in SQL editor**, which fills the editor without running it.
 
