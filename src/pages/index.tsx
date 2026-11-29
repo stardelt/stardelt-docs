@@ -97,7 +97,7 @@ function HomepageHero(): ReactNode {
               className={clsx('button button--primary button--lg', styles.ctaPrimary)}
               to="/docs/getting-started/quickstart"
             >
-              Start the quickstart
+              Run the quickstart
             </Link>
             <Link className="button button--secondary button--lg" href="#story">
               See it work ↓
@@ -864,7 +864,7 @@ function DiveDeeper(): ReactNode {
           <Link
             className={clsx('button button--primary button--lg', styles.ctaPrimary)}
             to="/docs/getting-started/quickstart">
-            Start the quickstart
+            Run the quickstart
           </Link>
           <Link
             className="button button--secondary button--lg"
