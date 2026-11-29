@@ -2,21 +2,24 @@
 title: "Agent: ask about your data"
 sidebar_label: "Agent"
 slug: /guides/ask
-description: "Turn a question in words into one read-only SQL statement that Nova checks as you before you run it."
+description: "Ask about your data in words: the Agent finds the tables you may see, reads their documentation and runs read-only queries as you, then answers."
 ---
 
 # Agent: ask about your data
 
 ## What the Agent is
 
-The Agent turns a question in words into one read-only SQL statement. Nova finds the tables you may see that
-match the question, a model endpoint connected by your administrator writes the statement, and Nova
-checks it with `EXPLAIN` **as you** before it answers — with the tables the statement reads. Nova never
-runs the statement: you do, from the SQL editor.
+The Agent answers a question about your data in words. It finds the tables you may see that match the
+question, reads their documentation, runs read-only queries **as you**, then writes the answer with the
+tables and the SQL behind it. When the model cannot call tools, it writes one read-only SQL statement
+instead, which Nova checks with `EXPLAIN` **as you** and never runs — you run it from the SQL editor.
 
 - **What it sends** — your question, and the name, description, tags, owner, domain, **How to use this table**
   guide and column names and descriptions of at most five candidate tables. The model is told to follow a guide.
-- **What it never sends** — a row, a result, or the endpoint's key.
+- **What the model sees of your data** — the candidate tables' documentation and the results of the
+  Agent's read-only queries. A query result carries rows only when the endpoint's administrator set
+  `spec.sendRows` (off by default); until then the model gets the columns and the row count, never the
+  values ([models](/docs/guides/models)). The endpoint's key is never sent.
 
 After a model, a guide or a schema changes, [an eval](/docs/guides/evals) asks questions whose answers are known and says whether they still pass.
 
@@ -162,7 +165,9 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
   `SHOW`, `DESCRIBE`, `TABLE`) is refused before the check, and `EXPLAIN ANALYZE` is refused with
   it. The only writes it may make are the documentation, eval and notebook writers above, and only
   in a development stage.
-- It does not answer about a table you cannot see, and it does not see a row of the tables it can.
+- It does not answer about a table you cannot see, and it reads only as you. It sees a row of a table
+  only when the endpoint's administrator allowed `sendRows` (see **What the model sees of your data**
+  above).
 
 ## When it does not work
 
