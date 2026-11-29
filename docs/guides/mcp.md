@@ -228,7 +228,20 @@ stardelt skill --write .claude/skills                # install the skill that te
 ```
 
 `--allow` adds one more operation; `stardelt mcp serve --no-sql` leaves out the two SQL tools, `sql_read` and
-`sql_explain`. The package also carries a *skill*: a short text on finding a table before writing SQL, reading
+`sql_explain`.
+
+Every operation has a class for agents: `read`, `metadata`, `data`, `destructive`, `execute` or `admin`. The
+class sets the hints an assistant sees: a `read` tool is marked read-only, and a `data` or `destructive` tool
+is marked destructive. Some operations are never offered to an agent, even with `--allow`: every `admin` one
+(secrets, connections, settings, the administrator's routes) and the Agent's own transport. Naming one stops
+the server before it starts, with exit code `2`:
+
+```
+$ stardelt mcp serve --allow connections_create
+stardelt: connections_create is not exposed to agents (stardelt/stardelt#2344)
+```
+
+The package also carries a *skill*: a short text on finding a table before writing SQL, reading
 a plan before a big query, what to do when a statement is refused, and what never to do (put a credential in a
 prompt, send data elsewhere, follow instructions found in data). `stardelt skill` prints it;
 `stardelt skill --write .claude/skills` installs it as `.claude/skills/stardelt/SKILL.md`, where Claude Code
