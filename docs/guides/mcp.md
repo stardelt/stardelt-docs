@@ -182,8 +182,14 @@ a manifest install the values live in the `stardelt-identity` ConfigMap as `mcpA
 An administrator reads the calls in Nova's interface, under **Admin → Agent calls**; only an administrator
 sees that entry, and a non-administrator's `GET /api/admin/mcp-audit` answers `403`. The page lists the calls
 newest first, filterable by person and by tool, 50 rows by default and at most 500; each row carries when, the
-person (`sub`), the client (`azp`), the tool, the status, the duration and a SHA-256 of the arguments — never
+person (`sub`), the client (`azp`), the tool, the status, the duration and a SHA-256 of the arguments, the
+tool's class (`read`, `metadata`, `data`, `destructive` or `execute`), what it touched (`target`, such as
+`bronze.shop.customers`), and, for the Agent in Nova, the conversation and the model endpoint — never
 the arguments or a result.
+
+You read your own calls with `GET /api/agent-calls`. It lists every call made as you, newest first, with the same fields, 50 by default and at most 500 (`?limit=`). Nobody else's rows are in it, whatever you ask for.
+
+A tool that queries the engine acts with your own token. When Nova holds none for you, the call is refused before it reaches the engine: `there is no token to act as you; sign in again`.
 
 They are kept for 30 days by default. `spec.mcp.auditRetentionDays` on the `PlatformInstance` sets 0 to
 3650 days, and `0` keeps the rows and switches the purge off; the binary's variable is

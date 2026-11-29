@@ -101,9 +101,11 @@ The answer is formatted: bold, lists, tables and code blocks show as such. HTML 
 text, a link is a link only when it starts with `https://`, `http://` or `/`, and an image is never loaded.
 Only its description shows.
 
-Ask the Agent to change data ("add 100 customers to bronze.shop.customers") and it looks up the table's
-columns and writes the statement for you. It does **not** run it. The statement appears under `Not run — review it, then run it yourself`, with **Copy** and
-**Open in SQL editor**, which fills the editor without running it.
+Ask the Agent to change data ("add 100 customers to bronze.shop.customers") and it looks up the table's columns, then **proposes** one statement: an `INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS`. Nothing runs. The answer carries a card headed `Not run — you decide`, with the statement, the Agent's reason, **Approve**, **Reject** and how many minutes are left.
+
+**Approve** runs the statement as you, exactly as the SQL editor would. The engine and the catalog decide whether you may write, and Nova adds no right. The card then says `Approved · <n> rows`, or `Failed:` with the engine's own sentence. **Reject** runs nothing. A proposal lasts 15 minutes and can be decided once. Every decision is written to the audit log with the start of the statement, never a row it touched. This works the same way in every stage, production included.
+
+Some models write the statement in their answer instead of proposing it. Then it appears under `Not run — review it, then run it yourself`, with **Copy** and **Open in SQL editor**, which fills the editor without running it.
 
 When the model sends its reasoning, a closed **Thinking** section under the answer shows it, cut at 8,000
 characters. It is shown once and never stored: History does not keep it.
@@ -158,13 +160,10 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 
 - **SQL mode** does not run the statement and does not read a row: the only statement Nova sends to
   the engine is the `EXPLAIN` of the model's statement.
-- It does not run a statement that changes data: it writes it for you to review and run.
+- It does not run a statement that changes data on its own. In agent mode it proposes one and you approve or reject it; otherwise it writes it for you to review and run.
 - **Agent mode** runs read-only SQL as you (`sql_read`), at most 200 rows per query, and it never
   starts a pipeline: `pipeline_start` is not offered to it.
-- It never writes data. A statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`,
-  `SHOW`, `DESCRIBE`, `TABLE`) is refused before the check, and `EXPLAIN ANALYZE` is refused with
-  it. The only writes it may make are the documentation, eval and notebook writers above, and only
-  in a development stage.
+- It never writes data itself. `sql_read` refuses a statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE`) before the check, and `EXPLAIN ANALYZE` with it. A data change runs only when you approve its proposal. The only other writes it may make are the documentation, eval and notebook writers above, and only in a development stage.
 - It does not answer about a table you cannot see, and it reads only as you. It sees a row of a table
   only when the endpoint's administrator allowed `sendRows` (see **What the model sees of your data**
   above).
