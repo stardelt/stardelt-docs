@@ -13,6 +13,7 @@ Every custom resource the operator serves, generated from the JSON Schemas it pu
 
 | Kind | Description |
 | --- | --- |
+| [AgentPod](./agentpod.md) | One agent pod per person: the person's identity-provider subject, their last-known groups, the agent image, the model endpoint and an idle stop. Nova creates it from the Agent panel; the operator renders the ServiceAccount, the Pod and the egress-only NetworkPolicy. |
 | [Catalog](./catalog.md) | A data domain: a catalog with its storage location, an owner group and grants. |
 | [Connection](./connection.md) | A typed connection to an outside system: settings here, the credentials in the secret store. |
 | [DeployStage](./deploystage.md) | One deploy stage: the bundle target names the object, and spec.subject is the exact CI subject (a GitHub Actions `sub`) allowed to deploy to that stage. The operator renders one Keycloak client per object; Nova authorizes a deploy whose token was issued to that client. |

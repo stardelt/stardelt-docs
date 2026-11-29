@@ -1031,6 +1031,276 @@
         }
       }
     },
+    "/api/agent-calls": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "description": "The caller's own agent trail (nova#2471, D6): every tool call through the hosted MCP endpoint made as this person, newest first — when, the client id (`azp`), the tool, its class (`read`, `metadata`, `data`, `destructive` or `execute`), what it touched (`target`), the status, the duration, a SHA-256 of the arguments (never the arguments themselves or a result), and — for the in-Nova Agent — the conversation and the model endpoint. Only the caller's own rows, whatever `sub` they ask for. `limit` is 1 to 500 (50 by default). Without a state store the answer is 503. Answers `Cache-Control: no-store`.",
+        "operationId": "agent_calls",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many calls, 1 to 500 (default 50)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's own calls, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpCalls"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nova has no state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-pods": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`GET /api/agent-pods`: the caller's own pod, an empty list when there is none.",
+        "description": "The managed agent pod the caller owns: zero or one row. The pod is named from the caller's subject (sha256, first 16 hex characters) and carries the operator's `phase`, the rendered `podName`, the heartbeat `lastUsedAt`, the `idleStopMinutes` and the `modelEndpoint`; `message` is the operator's reason while the phase is `Failed`. Answers `503` when the platform sets no `NOVA_AGENT_IMAGE`.",
+        "operationId": "agent_pods_list",
+        "responses": {
+          "200": {
+            "description": "The caller's pods (at most one)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentPodView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Managed agent pods are not configured, or there is no cluster connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`POST /api/agent-pods`: create the caller's pod, or make the existing one follow the panel.",
+        "description": "Create the caller's managed agent pod, or bring the existing one up to date. One pod per person, named from their subject. A pod the operator marked `Stopped` or `Failed` is deleted and created again (the controller never resurrects one); a `Running` pod whose `modelEndpoint` differs is merge-patched so it follows the model picker. `idleStopMinutes` is 1–1440 (default 60). Answers `503` when the platform sets no `NOVA_AGENT_IMAGE`.",
+        "operationId": "agent_pods_create",
+        "responses": {
+          "200": {
+            "description": "The caller's pod, created or updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPodView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`idleStopMinutes` is outside 1–1440",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The pod changed while it was created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Managed agent pods are not configured, or there is no cluster connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-pods/{name}": {
+      "delete": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`DELETE /api/agent-pods/{name}`: stop the caller's pod.",
+        "description": "Stop the caller's own managed agent pod by deleting the `AgentPod`: the operator then removes its Pod, ServiceAccount and NetworkPolicy. A name that is not the caller's answers `404`, never `403`. Answers `503` when the platform sets no `NOVA_AGENT_IMAGE`.",
+        "operationId": "agent_pods_stop",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The pod's name (`name_for` the caller's subject)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The pod is being deleted"
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such pod, or it is not the caller's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Managed agent pods are not configured, or there is no cluster connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-pods/{name}/heartbeat": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`POST /api/agent-pods/{name}/heartbeat`: write `status.lastUsedAt`, which the idle stop reads.",
+        "description": "Write `status.lastUsedAt` on the caller's own pod: the heartbeat the operator's idle stop counts from. A name that is not the caller's answers `404`. Answers `503` when the platform sets no `NOVA_AGENT_IMAGE`.",
+        "operationId": "agent_pods_heartbeat",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The pod's name (`name_for` the caller's subject)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The heartbeat was written"
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such pod, or it is not the caller's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Managed agent pods are not configured, or there is no cluster connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/apps": {
       "get": {
         "tags": [
@@ -1178,7 +1448,7 @@
           "public"
         ],
         "summary": "`POST /api/ask` — a question in, checked SQL out.",
-        "description": "A question in words, one Trino statement out. A follow-up may name the answered turn it refines in `previous` — that turn's question, statement and tables — so a second message like \"only org domains\" changes the first statement instead of starting over: the previous turn's tables are tried first and each is re-read as the caller, which drops the ones the caller may not read. Nova searches as the caller for at most five tables — a table the question names in full (`catalog.namespace.table`) first, then, in every catalog the caller may browse (bronze, silver, gold, then the rest alphabetically, at most ten; the one `catalog` names, when given), the tables whose name contains every word of the question, or, when none does, the tables sharing the most words with it — sends the question and **the documentation of those tables** — description, tags, owner, domain, column names and their descriptions, and the tables' metric definitions (name, description, expression, time column, dimensions) — **and up to five of their verified queries** (question and statement only, never the expected rows) to one `ModelEndpoint` whose purpose list contains `ask` and whose probe found it reachable with JSON output, and answers the statement the model writes. `endpoint` names the one that answers; absent or `auto` is auto mode, which asks the ready endpoint whose eval runs on this catalog passed most often in the last 30 days (three runs at least; ties and endpoints with fewer runs in name order) and, when it fails with no answer, an upstream 5xx or 429, or an answer that is not the JSON shape, once more to the next one — at most two endpoints per question, and a named endpoint never falls back. `tried` names the endpoints asked, in order. `mode` is `agent` or `sql`; absent is `agent` when the endpoint that answers can use tools (its probe found tool calling, and Nova's MCP endpoint is on) and `sql` otherwise. In agent mode the model works with the platform's **read-only** MCP tools as the caller, holding the `stardelt:read` scope only: at most 8 model calls and 6 tool calls per question, every tool result cut at 8 000 characters, and the endpoint's `sendRows` decides whether a `sql_read` result reaches the model whole or as its columns and row count. The answer then carries `text` (the answer in words) and `steps` (the tool calls, with at most 50 rows of a `sql_read` for the panel); `sql` is the last statement it ran, and nothing is `EXPLAIN`-checked because the tools themselves are read-only. An explicit `agent` on a model that cannot use tools is a `400`. No row, no query result and no table data ever leaves the platform, whatever the endpoint's `sendRows` says; never the endpoint's URL or its key either. The statement is **checked with `EXPLAIN` as the caller and is not run**: `explain` is `passed` or `failed`, and a failed check keeps the SQL in the answer with the engine's sentence in `error` (one correction is asked of the model first). No matching table is a `200` with `sql: null` and a sentence saying so; a model endpoint that is refused, unreachable or does not answer in the JSON shape is a `502`. A spent budget is the `429` the model budget answers (see `/api/admin/model-usage`). Every answer carries `Cache-Control: no-store`.",
+        "description": "A question in words, one Trino statement out. A follow-up may name the answered turn it refines in `previous` — that turn's question, statement and tables — so a second message like \"only org domains\" changes the first statement instead of starting over: the previous turn's tables are tried first and each is re-read as the caller, which drops the ones the caller may not read. In agent mode, `thread` (at most 10 turns, each its question and the answer in words) is the conversation so far and is sent to the model as earlier messages; with a `thread`, `previous` is not used in agent mode. Nova searches as the caller for at most five tables — a table the question names in full (`catalog.namespace.table`) first, then, in every catalog the caller may browse (bronze, silver, gold, then the rest alphabetically, at most ten; the one `catalog` names, when given), the tables whose name contains every word of the question, or, when none does, the tables sharing the most words with it — sends the question and **the documentation of those tables** — description, tags, owner, domain, column names and their descriptions, and the tables' metric definitions (name, description, expression, time column, dimensions) — **and up to five of their verified queries** (question and statement only, never the expected rows) to one `ModelEndpoint` whose purpose list contains `ask` and whose probe found it reachable with JSON output, and answers the statement the model writes. `endpoint` names the one that answers; absent or `auto` is auto mode, which asks the ready endpoint whose eval runs on this catalog passed most often in the last 30 days (three runs at least; ties and endpoints with fewer runs in name order) and, when it fails with no answer, an upstream 5xx or 429, or an answer that is not the JSON shape, once more to the next one — at most two endpoints per question, and a named endpoint never falls back. `tried` names the endpoints asked, in order. `mode` is `agent` or `sql`; absent is `agent` when the endpoint that answers can use tools (its probe found tool calling, and Nova's MCP endpoint is on) and `sql` otherwise. In agent mode the model works with the platform's **read-only** MCP tools as the caller, holding the `stardelt:read` scope only: at most 8 model calls and 6 tool calls per question, every tool result cut at 8 000 characters, and the endpoint's `sendRows` decides whether a `sql_read` result reaches the model whole or as its columns and row count. The answer then carries `text` (the answer in words) and `steps` (the tool calls, with at most 50 rows of a `sql_read` for the panel); `sql` is the last statement it ran, and nothing is `EXPLAIN`-checked because the tools themselves are read-only. It may also call `propose_data_change`, in every stage: one `INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS`, which runs nothing — the statement is `EXPLAIN`-checked as the caller, stored for 15 minutes and answered as `pendingAction` (`id`, `statement`, `reason`, `expiresAt`), for that person to approve or reject with `/api/ask/actions/{id}/approve` and `/api/ask/actions/{id}/reject`; the turn then ends. An explicit `agent` on a model that cannot use tools is a `400`; so is an explicit `agent` while Nova's MCP endpoint is off; the answer names `mcpEnabled`. No row, no query result and no table data ever leaves the platform, whatever the endpoint's `sendRows` says; never the endpoint's URL or its key either. The statement is **checked with `EXPLAIN` as the caller and is not run**: `explain` is `passed` or `failed`, and a failed check keeps the SQL in the answer with the engine's sentence in `error` (one correction is asked of the model first). No matching table is a `200` with `sql: null` and a sentence saying so; a model endpoint that is refused, unreachable or does not answer in the JSON shape is a `502`. A spent budget is the `429` the model budget answers (see `/api/admin/model-usage`). Every answer carries `Cache-Control: no-store`.",
         "operationId": "ask_answer",
         "parameters": [
           {
@@ -1213,7 +1483,7 @@
             }
           },
           "400": {
-            "description": "The question is empty or longer than 2000 characters, the previous turn's question, statement or table list breaks its limit, `endpoint` names a `ModelEndpoint` that cannot answer Ask now, `mode` is neither `agent` nor `sql`, or `mode` is `agent` and the model cannot use tools",
+            "description": "The question is empty or longer than 2000 characters, the previous turn's question, statement or table list breaks its limit, `endpoint` names a `ModelEndpoint` that cannot answer Ask now, `mode` is neither `agent` nor `sql`, or `mode` is `agent` and Nova's MCP endpoint is off, or the model cannot use tools",
             "content": {
               "application/json": {
                 "schema": {
@@ -1254,6 +1524,460 @@
           },
           "503": {
             "description": "No state store, no cluster connection, no HTTP client, or no ready `ask` endpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/actions/{id}/approve": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/ask/actions/{id}/approve` (D4): run the proposal's statement as the caller,\nstore how it ended, and answer `{status, result}`.",
+        "description": "Approve one data change the Agent proposed: the statement runs **as the caller**, exactly as the person's own SQL editor would, and the engine and the catalog decide whether they may write. Nova adds no right. A proposal that another person made, or that does not exist, is a `404`; one older than 15 minutes is a `410`; one already decided is a `409`. The answer's `status` is `approved` with the engine's result, or `failed` with the engine's sentence — a refusal is a `200`, because the decision itself was taken. The decision is recorded on the audit target.",
+        "operationId": "ask_action_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The proposal's id, from the answer's `pendingAction.id`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The decision and how it ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such proposal for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The proposal was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The proposal has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The state store is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/actions/{id}/reject": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/ask/actions/{id}/reject` (D4): store `rejected`; nothing runs.",
+        "description": "Reject one data change the Agent proposed: nothing runs, and the row is stored as `rejected`. A proposal that another person made, or that does not exist, is a `404`; one older than 15 minutes is a `410`; one already decided is a `409`. The decision is recorded on the audit target.",
+        "operationId": "ask_action_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The proposal's id, from the answer's `pendingAction.id`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rejection was stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such proposal for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The proposal was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The proposal has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The state store is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/conversations": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/ask/conversations` — the caller's conversations (D3).",
+        "description": "The caller's own Ask conversations: the pinned ones first, then by their last turn, newest first. Each carries its id, its first question as `title` (cut at 120 characters), how many turns it holds, when its last turn came, and whether it is pinned. Nobody else's conversations are readable, and there is no way to ask for another person's. Every answer carries `Cache-Control: no-store`.",
+        "operationId": "ask_conversations",
+        "responses": {
+          "200": {
+            "description": "The conversations, pinned first, then newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AskConversationSummary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The conversations were not read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/conversations/{id}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/ask/conversations/{id}` — one conversation with every turn (D3).",
+        "description": "One of the caller's own Ask conversations with every turn, oldest first. Each turn carries its question and the stored answer: the words (`text`), the steps (each with `rows: null` — History keeps no query result), the drafted statement, the statement and its `EXPLAIN` check. Only the caller's own conversations can be read: another person's id, or a missing one, is a `404` `no such conversation`, the same answer for both, so an id probe learns nothing. Every answer carries `Cache-Control: no-store`.",
+        "operationId": "ask_conversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The conversation's id, from History",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The conversation, oldest turn first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskConversationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No conversation with that id belongs to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The conversation was not read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`DELETE …/{id}` — remove one of the caller's own conversations, every turn of it.",
+        "description": "Removes one of the caller's own Ask conversations for good, every turn of it. Only the caller's own: another person's id, or a missing one, is a `404` `no such conversation`, the same answer for both, so an id probe learns nothing. Every answer carries `Cache-Control: no-store`.",
+        "operationId": "ask_conversation_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The conversation's id, from History",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The conversation is gone"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No conversation with that id belongs to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The conversation was not deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/conversations/{id}/pin": {
+      "put": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`PUT …/{id}/pin` — keep a conversation, or let it go (D3).",
+        "description": "Keeps one of the caller's own conversations (`pinned: true`) or lets it fall off with the newest 20 unpinned (`pinned: false`), on every turn of it, and answers the conversation. A pinned conversation is never pruned. A person holds at most 20 pinned conversations; a 21st is a `409` `at most 20 conversations can be pinned; unpin one first`. Only the caller's own conversations can be pinned: another person's id, or a missing one, is a `404` `no such conversation`, the same answer for both, so an id probe learns nothing. Every answer carries `Cache-Control: no-store`.",
+        "operationId": "ask_conversation_pin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The conversation's id, from History",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The conversation, with every turn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskConversationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No conversation with that id belongs to the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The caller already holds 20 pinned conversations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The conversation was not pinned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No state store",
             "content": {
               "application/json": {
                 "schema": {
@@ -1535,6 +2259,59 @@
           },
           "503": {
             "description": "No state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/stream": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "The same question as `/api/ask`, answered as it happens (D1 of stardelt/stardelt#2418):\nthe body is `/api/ask`'s, and the answer is `text/event-stream`:",
+        "description": "The same question as `/api/ask`, with the same body and the same answer, as a `text/event-stream`: one `step` event — one `AskStep`, exactly as the answer's `steps` carries it — the moment a tool call of an agent answer returned; then one `answer` event with the `AskAnswer` that `/api/ask` would answer; or one `error` event, `{\"error\": \"<sentence>\", \"status\": <code>}`, in place of the `answer` when the question is refused or the model does not answer (the status is the one `/api/ask` would answer with). A keep-alive comment every 15 s. Every answer carries `Cache-Control: no-store`, and the rules of `/api/ask` — metadata only, the endpoint's URL and key never leaving the call — hold unchanged.",
+        "operationId": "ask_stream",
+        "parameters": [
+          {
+            "name": "catalog",
+            "in": "query",
+            "description": "The catalog to search for tables; omitted, every catalog the caller may browse",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "`step` events as the tools return, then one `answer` event or one `error` event",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -13170,6 +13947,47 @@
         }
       }
     },
+    "/api/update-check": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "description": "An administrator asks whether a newer release exists: one read of the release feed (`NOVA_UPDATE_FEED`, default `https://stardelt.io/releases.json`), compared with the running version. Nothing is fetched unless this is called; an answer is cached for 15 minutes. A feed that does not answer is a 502; the sentence never contains the URL or the upstream body.",
+        "operationId": "nova_update_check",
+        "responses": {
+          "200": {
+            "description": "The comparison",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The feed did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/verified-queries/{id}": {
       "delete": {
         "tags": [
@@ -13772,6 +14590,26 @@
           }
         }
       },
+      "ActionAnswer": {
+        "type": "object",
+        "description": "What `approve` and `reject` answer: how the proposal ended, and the engine's result when\nit ran.",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The engine's result object (`columns`, `rows`, `row_count`, …) for an approved change,\n`{\"error\": \"<the engine's sentence>\"}` for a failed one, `null` for a rejection."
+          },
+          "status": {
+            "type": "string",
+            "description": "`approved`, `failed` or `rejected`."
+          }
+        }
+      },
       "AdminCatalog": {
         "type": "object",
         "description": "One catalog, as an administrator sees it.\n\n`displayName`, `description`, `owner`, `keyPrefix`, `warehouseId` and the two\ngeneration numbers are `null` when the resource does not carry them — never\nan empty string or a guessed value.",
@@ -13898,6 +14736,77 @@
               "null"
             ],
             "description": "`status.warehouseId`: the Lakekeeper warehouse, as the access-sync job wrote it."
+          }
+        }
+      },
+      "AgentPodRequest": {
+        "type": "object",
+        "description": "`POST /api/agent-pods`.",
+        "required": [
+          "modelEndpoint"
+        ],
+        "properties": {
+          "idleStopMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Minutes without a call before the operator stops the pod (1–1440, default 60)."
+          },
+          "modelEndpoint": {
+            "type": "string",
+            "description": "Name of a `ModelEndpoint` in Nova's namespace."
+          }
+        }
+      },
+      "AgentPodView": {
+        "type": "object",
+        "description": "One of the caller's agent pods.",
+        "required": [
+          "name",
+          "phase",
+          "idleStopMinutes",
+          "modelEndpoint"
+        ],
+        "properties": {
+          "idleStopMinutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Minutes without a call before the operator stops the pod."
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The heartbeat Nova last wrote, RFC 3339."
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The operator's reason while the phase is `Failed`."
+          },
+          "modelEndpoint": {
+            "type": "string",
+            "description": "The model endpoint the pod reaches through Nova."
+          },
+          "name": {
+            "type": "string",
+            "description": "The resource's name, derived from the person (`name_for`)."
+          },
+          "phase": {
+            "type": "string",
+            "description": "`Pending`, `Running`, `Stopped` or `Failed`; empty before the operator's first reconcile."
+          },
+          "podName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Pod the operator rendered, when there is one."
           }
         }
       },
@@ -14113,6 +15022,21 @@
             "format": "int64",
             "description": "The `model_call` row the answer's last call wrote; `null` when the store failed."
           },
+          "conversationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The conversation this answer belongs to, as `GET /api/ask/conversations` names it;\n`null` when the answer was not stored (D2)."
+          },
+          "draftSql": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The statement the agent drafted for a change it cannot run, ready to review and run\nin the SQL editor; absent when the answer carries none (#2436)."
+          },
           "endpoint": {
             "type": "string",
             "description": "The `ModelEndpoint` that answered — never its URL."
@@ -14134,6 +15058,17 @@
           },
           "model": {
             "type": "string"
+          },
+          "pendingAction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PendingAction",
+                "description": "The data change the agent proposed and the person has not decided on yet (D3 of\n#2417): the statement, why, and when it stops being approvable. Absent when the\nanswer carries none."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "sentence": {
             "type": "string",
@@ -14247,6 +15182,66 @@
           "tables": {}
         }
       },
+      "AskConversationDetail": {
+        "type": "object",
+        "description": "One stored conversation with every turn (`GET /api/ask/conversations/{id}`).",
+        "required": [
+          "id",
+          "pinned",
+          "turns"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskStoredTurn"
+            },
+            "description": "The turns, oldest first."
+          }
+        }
+      },
+      "AskConversationSummary": {
+        "type": "object",
+        "description": "One conversation in History (`GET /api/ask/conversations`, D3): its first question, how\nmany turns it holds, and when its last turn came.",
+        "required": [
+          "id",
+          "title",
+          "turns",
+          "updatedAt",
+          "pinned"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The conversation's id: its first row's `id`, what `POST /api/ask` takes as `conversation`."
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "Kept: a pinned conversation is never pruned and is listed first."
+          },
+          "title": {
+            "type": "string",
+            "description": "The conversation's first question, cut at 120 characters."
+          },
+          "turns": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many turns it holds."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When its last turn came, in UTC."
+          }
+        }
+      },
       "AskFeedback": {
         "type": "object",
         "description": "`POST /api/ask/feedback` body.",
@@ -14299,6 +15294,14 @@
           "question"
         ],
         "properties": {
+          "conversation": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The conversation this question continues (`GET /api/ask/conversations`): absent\nstarts a new one, and an id that is not one of the caller's is a `404` (D2)."
+          },
           "endpoint": {
             "type": [
               "string",
@@ -14327,6 +15330,13 @@
           "question": {
             "type": "string",
             "description": "The question, in words, 1 to 2000 characters."
+          },
+          "thread": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskTurn"
+            },
+            "description": "The conversation so far since **New question**, oldest first, without the question\nbeing asked now, at most 10 turns. In agent mode the model reads it as earlier\nmessages, and `previous` is then not used."
           }
         }
       },
@@ -14364,6 +15374,95 @@
           }
         }
       },
+      "AskStoredAnswer": {
+        "type": "object",
+        "description": "The answer History keeps: the words, the steps without their rows, the drafted statement\nand the statement itself (D1, D3).",
+        "required": [
+          "endpoint",
+          "sentence",
+          "explain",
+          "steps"
+        ],
+        "properties": {
+          "callId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "draftSql": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "explain": {
+            "type": "string"
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`agent` or `sql`; `null` for a row stored before the conversation had a mode."
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "sql": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskStep"
+            },
+            "description": "The tool calls an agent answer made, in order, each with `rows: null`: History never\nkeeps a query result."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The agent's answer in words; `null` for a `sql` answer."
+          }
+        }
+      },
+      "AskStoredTurn": {
+        "type": "object",
+        "description": "One turn of a stored conversation, as History restores it (D3).",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/AskStoredAnswer"
+          },
+          "question": {
+            "type": "string"
+          }
+        }
+      },
       "AskTable": {
         "type": "object",
         "description": "One table the model was given.",
@@ -14381,6 +15480,24 @@
           },
           "table": {
             "type": "string"
+          }
+        }
+      },
+      "AskTurn": {
+        "type": "object",
+        "description": "One earlier turn of the conversation: the question and the answer in words the person saw.",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "The earlier answer in words, 1 to 8000 characters."
+          },
+          "question": {
+            "type": "string",
+            "description": "The earlier question, 1 to 2000 characters."
           }
         }
       },
@@ -17144,6 +18261,26 @@
           }
         }
       },
+      "LatestRelease": {
+        "type": "object",
+        "description": "One final release from the feed.",
+        "required": [
+          "version",
+          "released_at",
+          "notes_url"
+        ],
+        "properties": {
+          "notes_url": {
+            "type": "string"
+          },
+          "released_at": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "LineageEdge": {
         "type": "object",
         "required": [
@@ -17519,7 +18656,7 @@
       },
       "McpCall": {
         "type": "object",
-        "description": "One recorded call. `atMs` is epoch milliseconds, like every other time in Nova's API.",
+        "description": "One recorded call. `atMs` is epoch milliseconds, like every other time in Nova's API.\n\nSince nova#2471 (D2) a row also says what kind of call it was (`class`), what it touched\n(`target`), and — for the in-Nova Agent — the conversation and the model endpoint. A row\nwritten before that change has `None` there. Arguments and results are still never stored.",
         "required": [
           "atMs",
           "sub",
@@ -17536,21 +18673,50 @@
             "type": "integer",
             "format": "int64"
           },
+          "class": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The tool's kind: `read`, `metadata`, `data`, `destructive` or `execute`."
+          },
           "client": {
             "type": [
               "string",
               "null"
             ]
           },
+          "conversationId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The Agent conversation the call belongs to, when an agent made it."
+          },
           "durationMs": {
             "type": "integer",
             "format": "int64"
+          },
+          "endpoint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The model endpoint that asked, when an agent made the call."
           },
           "status": {
             "type": "string"
           },
           "sub": {
             "type": "string"
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the call touched, in words: `bronze.shop.customers`, `pipeline demo/shop-1-bronze`."
           },
           "tool": {
             "type": "string"
@@ -18696,6 +19862,34 @@
           "url": {
             "type": "string",
             "description": "The peer's base URL, without a trailing slash."
+          }
+        }
+      },
+      "PendingAction": {
+        "type": "object",
+        "description": "One data change the Agent proposed and a person has not decided on yet (D3).",
+        "required": [
+          "id",
+          "statement",
+          "reason",
+          "expiresAt"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "description": "RFC 3339: the proposal is refused after this."
+          },
+          "id": {
+            "type": "string",
+            "description": "The `agent_action` row the decision names."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the model proposes it, in the model's words."
+          },
+          "statement": {
+            "type": "string",
+            "description": "The statement exactly as the model proposed it."
           }
         }
       },
@@ -22183,6 +23377,50 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "UpdateCheck": {
+        "type": "object",
+        "description": "What the administrator card shows (`POST /api/update-check`).",
+        "required": [
+          "running",
+          "state",
+          "checked_at",
+          "cached",
+          "feed"
+        ],
+        "properties": {
+          "cached": {
+            "type": "boolean",
+            "description": "`true` when this answer came from the 15-minute cache instead of the feed."
+          },
+          "checked_at": {
+            "type": "string",
+            "description": "When the feed was read, RFC 3339 UTC."
+          },
+          "feed": {
+            "type": "string",
+            "description": "The feed URL that was consulted, so a mirror is visible."
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LatestRelease",
+                "description": "The newest final release in the feed; `null` when the feed carries none."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running": {
+            "type": "string",
+            "description": "The version of this running process (`GET /api/version`)."
+          },
+          "state": {
+            "type": "string",
+            "description": "`up-to-date`, `newer-available` or `no-releases`."
           }
         }
       },
