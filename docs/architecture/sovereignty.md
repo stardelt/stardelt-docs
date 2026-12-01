@@ -2,58 +2,41 @@
 title: "Sovereignty: check it yourself"
 sidebar_label: "Sovereignty"
 slug: /architecture/sovereignty
-description: "What you own in stardelt, layer by layer, how you leave each layer, and the checks that exist today for keeping data inside your own perimeter."
+description: "Every claim stardelt makes about ownership, with the page that proves it — and the goals that are not there yet."
 ---
 
 # Sovereignty: check it yourself
 
-stardelt is for organizations that must keep their data inside their own perimeter. This page says
-what you own, layer by layer, and which checks you can run yourself.
+stardelt is for organizations that must keep their data inside their own perimeter. This page
+says what holds today and what is still a goal, so you can check it yourself.
 
-Sovereignty here means **no vendor in the data path**: vendor neutrality, control over location, and
-reversibility. It does not mean legal isolation: if a jurisdiction can compel access to your
-servers, it can compel access to your data on them.
+Sovereignty here means **vendor neutrality, control over location, and reversibility**. It does not
+mean legal isolation: if a jurisdiction can compel access to your servers, it can compel access to
+your data on them.
 
 ## What you own
 
 | Layer | Yours because | Leave by |
 |---|---|---|
-| Data | Apache Iceberg tables and Parquet files on your S3-compatible storage (or the bundled store) | read them with any Iceberg engine |
-| Catalog | the standard Iceberg REST catalog; its metadata in your Postgres | point another engine at the same REST endpoint |
-| Sign-in | your OIDC provider; Nova keeps no passwords | nothing to migrate |
-| Secrets | your secret store, through External Secrets | nothing to migrate |
-| Pipeline code | plain SQL and specs in your Git repository | the SQL runs on any Trino or Spark |
-| AI | your model, your endpoint, your token; Ask sends table documentation, never rows | remove the `ModelEndpoint` |
-| The platform | Apache 2.0; you can mirror or rebuild the images from source | fork it |
+| **Data** | Iceberg tables and Parquet files on your S3-compatible storage (or the bundled store). | Read them with any Iceberg engine. |
+| **Catalog** | The standard Iceberg REST catalog; its metadata lives in your PostgreSQL. | Point another engine at the same REST endpoint. |
+| **Sign-in** | Your OIDC provider. Nova stores no passwords. | Nothing to migrate: [Identity](./identity). |
+| **Secrets** | Your secret store, through External Secrets. | Nothing to migrate: [Security](../operations/security). |
+| **Pipeline code** | Plain SQL and specs in your Git repository. | The SQL runs on any Trino or Spark: [Publish pipelines](../guides/publish-pipelines). |
+| **AI** | Your model, your endpoint, your token. Ask sends table documentation, never rows. | Delete the `ModelEndpoint`: [Models](../guides/models), [ModelEndpoint](../reference/resources/modelendpoint). |
+| **The platform** | Apache 2.0, signed images you can mirror or rebuild from source. | Fork it: [License policy](./licenses). |
 
-## Nobody can switch it off
+## What holds today, and how you check it
 
-There is no licence key, no account with stardelt, no control plane of ours and no call home.
-
-The machine-readable proof, the list of every name the platform resolves outside the cluster, is
-**not published yet**. The check today is the code:
-[Nova](https://github.com/stardelt/stardelt/tree/@ref@/nova),
-[Operator](https://github.com/stardelt/stardelt/tree/@ref@/operator). Upstream components keep
-their own behaviour.
-
-## Leave any day
-
-Iceberg metadata describes itself, and uninstalling stardelt keeps your data. The check today is
-[How it works](./how-it-works) and reading one of your tables with an engine that has no stardelt
-part in it.
-
-## Know what you run
-
-Every release publishes `versions.yaml`, which names the image digests. Example: the
-[@tag@ release](https://github.com/stardelt/stardelt/releases/tag/@tag@). Signatures and a bill of
-materials are not published yet. The [license policy](./licenses) says which licences may appear.
-
-## What leaves your cluster, and when
-
-- **Model calls** go to the `ModelEndpoint` you configured: the documentation of at most five tables
-  and up to five verified queries, never rows or query results ([Ask](../reference/api/ask)).
-- **Certificate issuance** goes to the ACME issuer you configure in cert-manager.
-- **Image pulls** go to the registries you mirror from.
+| Property | How you can check it |
+|---|---|
+| **No required outbound calls from stardelt's own components.** There is no license server, no telemetry and no "stardelt cloud". | Read the code: [Nova](https://github.com/stardelt/stardelt/tree/@ref@/nova), [Operator](https://github.com/stardelt/stardelt/tree/@ref@/operator). Upstream components keep their own behaviour. |
+| **Open formats for your data.** Tables are Apache Iceberg with Parquet files, on storage you choose. | Read a table with any Iceberg engine. |
+| **You can leave.** Uninstall stardelt and your tables stay on your object store. Iceberg metadata describes itself. | [How it works](./how-it-works). |
+| **Permissive licenses.** Apache 2.0, MIT or BSD; named exceptions: MPL 2.0, GPL-3.0, Artistic-1.0. | [License policy](./licenses). |
+| **Your identity provider.** Users and groups can come from your own OIDC provider. Nova keeps no passwords. | [Identity](./identity). |
+| **Your storage.** Use the bundled SeaweedFS, or point the platform at your own S3-compatible store. | [Install on your own cluster](../getting-started/your-cluster). |
+| **Mirrorable images.** stardelt's own images live under `ghcr.io/stardelt/*` and deployments pin digests. | [Install on your own cluster](../getting-started/your-cluster#distribution-notes). |
 
 ## Not there yet
 
@@ -61,17 +44,27 @@ These are goals, not features. Do not rely on them today.
 
 | Goal | State today |
 |---|---|
-| **Air-gapped install** | You can mirror images by hand and set pull secrets, but there is no tested profile or image bundle |
-| **Network-egress list per release** | Not published yet; the release assets carry the image digests, not the egress list |
-| **Tests on sovereign-cloud Kubernetes** | Verified on k3s on a single node only |
-| **Pinned digests for every upstream image** | stardelt's own images are pinned. Upstream components are pinned by chart version |
-| **Evidence kits for audits** (such as ISO 27001, BSI C5, SOC 2) | Not started. Certifying remains your responsibility |
-| **Short-lived storage credentials per person** | Not built: see [Security](../operations/security#known-limits) |
+| **Air-gapped install** | You can mirror images by hand and set pull secrets, but there is no tested profile or image bundle. |
+| **Network-egress list per release** | Not published yet: @tag@ is tagged, and the list of every name the platform resolves outside the cluster is not generated for a release. |
+| **The read-back exit test** | Uninstalling keeps the data; the automated run that reads the tables back without stardelt after an uninstall is not built. |
+| **Tests on sovereign-cloud Kubernetes** | Verified on k3s on a single node only. |
+| **Pinned digests for every upstream image** | stardelt's own images are pinned. Upstream components are pinned by chart version. |
+| **Evidence kits for audits** (such as ISO 27001, BSI C5, SOC 2) | Not started. Certifying remains your responsibility. |
+| **Short-lived storage credentials per person** | Not built: see [Security](../operations/security#known-limits). |
+
+## What leaves your cluster, and when
+
+- **Model calls.** Only to a `ModelEndpoint` an administrator configured, and only for the
+  features that endpoint names. Ask sends table documentation (descriptions and column names),
+  never rows, unless an administrator sets `sendRows` on that endpoint: [Models](../guides/models).
+- **Certificate issuance.** Your certificate authority or the bundled one.
+- **Image pulls.** From the registry you configure.
 
 ## What stardelt does not do
 
 - It does not encrypt data at rest. Use your object store's encryption, backed by your key management.
 - It does not certify you. stardelt can help you gather evidence, and your auditor does the audit.
 - It does not replace your Kubernetes security. Node, network and cluster access stay yours.
+- It does not put a vendor in the data path: no stardelt service holds your data, your keys or your access.
 
 If a claim on this page is wrong, [open an issue](https://github.com/stardelt/stardelt-docs/issues).
