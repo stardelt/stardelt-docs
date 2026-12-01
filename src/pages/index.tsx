@@ -87,22 +87,37 @@ function HomepageHero(): ReactNode {
           </div>
           <span className={styles.eyebrow}>Open source · Apache 2.0 · Kubernetes-native</span>
           <h1 className={styles.heroTitle}>
-            Your own data platform. Built new, for how data works now.
+            The data platform you own outright.
           </h1>
           <p className={styles.heroSubtitle}>
-            Iceberg tables, SQL, pipelines, notebooks, streams and dashboards behind one sign-in, one interface and one API, inside your own Kubernetes.
+            It runs in your Kubernetes, signs in with your identity provider, keeps your data as open
+            Iceberg tables on your storage, and nobody, not even us, can switch it off.
           </p>
           <div className={styles.ctaRow}>
             <Link
               className={clsx('button button--primary button--lg', styles.ctaPrimary)}
+              to="/demo"
+            >
+              Try the live demo
+            </Link>
+            <Link
+              className="button button--secondary button--lg"
               to="/docs/getting-started/quickstart"
             >
-              Run the quickstart
-            </Link>
-            <Link className="button button--secondary button--lg" href="#story">
-              See it work ↓
+              Install in about 20 minutes
             </Link>
           </div>
+          {/* A fact joins this strip only when its check exists. The egress list
+              (stardelt/stardelt#1803) and signed images (stardelt/stardelt#1804) are not
+              published yet; the Sovereignty page says so. */}
+          <ul className={styles.heroProof} aria-label="What you can check">
+            <li><Link to="/docs/architecture/licenses">Apache 2.0, every part</Link></li>
+            <li>
+              <Link to="/docs/architecture/sovereignty#what-you-own">
+                Every layer is yours — see what you would own
+              </Link>
+            </li>
+          </ul>
           <div className={styles.techRow}>
             {techChips.map((t) => (
               <code key={t} className={styles.techChip}>{t}</code>
@@ -580,7 +595,9 @@ function Why(): ReactNode {
               <IconLayers size={28} />
             </div>
             <h3>Yours</h3>
-            <p className={styles.whyLine}>Your cluster, your sign-in, your storage, your law.</p>
+            <p className={styles.whyLine}>
+              No vendor in the data path: your cluster, your identity provider, your storage.
+            </p>
             <ul className={styles.whyPoints}>
               <li>Runs in your cluster, on storage you choose</li>
               <li>Any OIDC provider you already run; Nova keeps no passwords</li>

@@ -140,6 +140,23 @@
   font-size: 0.92rem;
 }
 
+.heroProof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: center;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
+.heroProof li::before {
+  content: '✓';
+  margin-right: 0.4rem;
+  color: var(--sd-eyebrow);
+}
+
 .githubLink {
   font-weight: 600;
   color: var(--ifm-color-primary-lighter);
