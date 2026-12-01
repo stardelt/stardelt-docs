@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { frontMatter, pageOf, renderFull, renderIndex } from './llms.mjs'
+import { frontMatter, pageOf, pages, renderFull, renderIndex } from './llms.mjs'
 
 const DOC = path.join(process.cwd(), 'docs/getting-started/quickstart.md')
 
@@ -37,4 +39,27 @@ test('the full file carries every body', () => {
   assert.match(full, /## A/)
   assert.match(full, /https:\/\/stardelt\.io\/docs\/a/)
   assert.match(full, /Hello/)
+})
+
+test('the docs root page lands in a named group, not an empty heading', () => {
+  const index = renderIndex([{ title: 'Documentation', description: '', url: '/docs/', body: '' }])
+  assert.match(index, /## General\n/)
+})
+
+test('a page under an index.md gets the folder route, not /index', () => {
+  const page = pageOf(path.join(process.cwd(), 'docs/reference/resources/index.md'), '# Resources\n')
+  assert.equal(page.url, '/docs/reference/resources')
+})
+
+test('drafts and unlisted pages stay out of the index', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'llms-pages-'))
+  try {
+    await fs.writeFile(path.join(dir, 'a.md'), '---\ntitle: A\n---\n# A\n')
+    await fs.writeFile(path.join(dir, 'b.md'), '---\ntitle: B\ndraft: true\n---\n# B\n')
+    await fs.writeFile(path.join(dir, 'c.md'), '---\ntitle: C\nunlisted: true\n---\n# C\n')
+    const got = await pages(dir)
+    assert.deepEqual(got.map((page) => page.title), ['A'])
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true })
+  }
 })

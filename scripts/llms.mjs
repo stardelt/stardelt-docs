@@ -25,7 +25,8 @@ export function frontMatter(source) {
 export function pageOf(file, source) {
   const { data, body } = frontMatter(source)
   const relative = path.relative(DOCS, file).replace(/\\/g, '/').replace(/\.mdx?$/, '')
-  const slug = data.slug ?? `/${relative}`
+  const fallback = relative.replace(/\/index$/, '')
+  const slug = data.slug ?? `/${fallback}`
   const h1 = body.match(/^#\s+(.+)$/m)
   return {
     title: data.title ?? (h1 ? h1[1] : path.basename(relative)),
@@ -49,7 +50,7 @@ export async function pages(dir = DOCS) {
 
 /** `Getting started` from `getting-started`. */
 function groupName(url) {
-  const segment = url.split('/')[2] ?? 'general'
+  const segment = url.split('/')[2] || 'general'
   return segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ')
 }
 
