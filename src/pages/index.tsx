@@ -886,7 +886,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title={siteConfig.title}
-      description="Your own data platform on Kubernetes: Iceberg, SQL, pipelines, notebooks, streams and dashboards with one sign-in, one interface and one API. Apache 2.0."
+      description="The data platform you own outright. It runs in your Kubernetes, signs in with your identity provider, keeps your data as open Iceberg tables on your storage, and nobody, not even us, can switch it off."
     >
       <HomepageHero />
       <main>
