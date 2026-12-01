@@ -86,7 +86,7 @@ ORDER BY people DESC;
 You have just written an Iceberg table to object storage and read it back through Trino. Open
 **Catalog** to see the table and its columns, and **Query log** to see the query you ran.
 
-<NextStep to="/docs/getting-started/prerequisites" title="Install stardelt with sign-in">
+<NextStep to="/getting-started/prerequisites" title="Install stardelt with sign-in">
   The quickstart has no sign-in, schedules, notebooks or dashboards. A full install has all of them; then you build your first pipeline.
 </NextStep>
 

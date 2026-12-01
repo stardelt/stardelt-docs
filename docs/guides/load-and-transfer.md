@@ -222,6 +222,6 @@ Ingestion templates, SQL models with tests, and layer tags in the catalog.
 
 `POST /api/ingest/upload` and `POST /api/transfer` back the two forms.
 
-<NextStep to="/docs/guides/schedule" title="Schedule SQL and notebooks">
+<NextStep to="/guides/schedule" title="Schedule SQL and notebooks">
   Turn the notebook from step 3 into a pipeline that runs every night, and see each run.
 </NextStep>
