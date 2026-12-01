@@ -188,10 +188,11 @@ A cluster you may not use, or one that is stopped, is refused rather than starte
   not retried, and the next cell opens a new session. When a named cluster's server dies (for example out of
   memory), the operator recreates it after five minutes; its status message says
   `the server pod <pod> exited with <code>; recreating the server` until it runs again.
-- A kernel on your own machine reaches Spark Connect too: `stardelt setup vscode` writes a kernel that
-  sends `spark` through the platform's external front, `spark.<your-domain>`, with your `stardelt login`
-  token. Install `stardelt[spark,jupyter]` on the laptop first (the Connect client must be on the same
-  Spark line as the server, which the extra pins). See
+- A kernel on your own machine reaches Spark Connect too: `stardelt setup vscode --cluster <name>` writes a
+  kernel that sends `spark` through that cluster's own front, `spark-<name>.<your-domain>`, with your
+  `stardelt login` token; without `--cluster` it uses the shared `spark.<your-domain>` front. Install
+  `stardelt[spark,jupyter]` on the laptop first (the Connect client must be on the same Spark line as the
+  server, which the extra pins). See
   [Notebooks in VS Code](/docs/guides/develop#vs-code-on-your-laptop).
 - A pipeline's notebook task still cannot reach Spark Connect: the network policy refuses its pod, so
   a scheduled notebook uses `%sql`. (The public demo has its own sandbox server.)
