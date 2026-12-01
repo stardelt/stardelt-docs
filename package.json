@@ -5,7 +5,8 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "start": "docusaurus start",
-    "build": "docusaurus build",
+    "build": "docusaurus build && npm run --silent llms",
+    "llms": "node scripts/llms.mjs",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",
     "clear": "docusaurus clear",
@@ -23,6 +24,7 @@
     "stars": "node scripts/star-count.mjs",
     "release-feed": "node scripts/release-feed.mjs",
     "test:release-feed": "node scripts/release-feed.test.mjs",
+    "test:llms": "node --test scripts/llms.test.mjs",
     "og": "node scripts/og/render.mjs"
   },
   "dependencies": {
