@@ -5,7 +5,7 @@ import releaseWords from './src/remark/release-words.mjs';
 
 const config: Config = {
   title: 'stardelt',
-  tagline: 'Your own data platform, on any Kubernetes.',
+  tagline: 'The data platform you own outright.',
   favicon: 'img/logo.svg',
 
   url: 'https://stardelt.io',
