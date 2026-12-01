@@ -178,81 +178,6 @@ type StoryStep = {
   why: string;
 };
 
-const storySteps: StoryStep[] = [
-  {
-    n: 1,
-    title: 'Load',
-    body:
-      "Drop a CSV or connect a source. It lands as an Iceberg table in the team's own catalog.",
-    img: '/img/nova/catalog.png',
-    alt: 'Nova catalog: the mobility catalog with its bronze, silver and gold schemas, and a Load data button.',
-    code: {
-      lang: 'python',
-      text: 'spark.createDataFrame(df).writeTo("mobility.bronze.trips").append()',
-    },
-    behind: ['Nova', 'Iceberg', 'Lakekeeper', 'your S3 storage'],
-    why: 'A file becomes a table with a schema and a history from the first minute, not a folder someone has to remember.',
-  },
-  {
-    n: 2,
-    title: 'Model',
-    body:
-      "Bronze to silver to gold in SQL, scheduled every night, running as the team's own service principal.",
-    img: '/img/nova/pipeline.png',
-    alt: 'Nova showing the mobility pipeline with scheduled SQL steps and their runs.',
-    code: {
-      lang: 'yaml',
-      text: `apiVersion: stardelt.io/v1alpha1
-kind: Pipeline
-metadata: { name: mobility-medallion }
-spec:
-  ownerGroup: mobility-analytics
-  runAs: pipeline-mobility-analytics
-  schedule: { cron: "0 3 * * *", timezone: Europe/Berlin }
-  tasks:
-    - { name: silver_schema, kind: sql, sql: "CREATE SCHEMA IF NOT EXISTS mobility.silver" }
-    - { name: silver_init, kind: sql, dependsOn: [silver_schema], sql: "CREATE OR REPLACE TABLE mobility.silver.yellow_trips AS …" }`,
-    },
-    behind: ['SQL', 'Pipeline resource', 'Airflow 3'],
-    why: 'The schedule lives in Git next to the SQL, so dev and prod run exactly the same thing.',
-  },
-  {
-    n: 3,
-    title: 'Query',
-    body:
-      'One SQL editor over every catalog you may read, with the query log of everything that ran.',
-    img: '/img/nova/sql.png',
-    alt: 'Nova SQL editor running a query over the mobility trips table with results.',
-    code: {
-      lang: 'sql',
-      text: 'SELECT pickup_dow_name, count(*) AS trips, round(avg(tip_pct), 1) AS avg_tip_pct FROM mobility.silver.yellow_trips GROUP BY 1 ORDER BY 2 DESC',
-    },
-    behind: ['Trino', 'OpenFGA', 'OPA'],
-    why: 'One SQL engine for every team, and each person sees only the tables their group may read.',
-  },
-  {
-    n: 4,
-    title: 'Trace',
-    body: 'Lineage is recorded by every run, with no extra setup.',
-    img: '/img/nova/lineage.png',
-    alt: 'Nova lineage graph: trips_clean between its source and the tables built from it, with the jobs that move the data.',
-    code: {lang: 'bash', text: 'stardelt run stardelt mobility-medallion --wait'},
-    behind: ['Nova lineage', 'pipeline runs'],
-    why: 'When a number looks wrong, you can see which run wrote it and from which source.',
-  },
-  {
-    n: 5,
-    title: 'Share',
-    body:
-      "Dashboards in the team's own space, with the same sign-in and the same permissions.",
-    img: '/img/nova/dashboards.png',
-    alt: 'Nova showing the Mobility Operations dashboard embedded from Superset.',
-    code: null,
-    behind: ['Superset', 'Trino'],
-    why: 'Dashboards query the same governed tables, so there is no extract to keep in sync.',
-  },
-];
-
 const shopSteps: StoryStep[] = [
   {
     n: 1,
@@ -320,37 +245,27 @@ type TeamStory = {
   steps: StoryStep[];
   cta?: {to: string; label: string};
 };
-const stories: TeamStory[] = [
-  {
-    id: 'mobility',
-    tab: 'Mobility team',
-    title: 'A day with the mobility team.',
-    lede: 'Taxi trips arrive as a file at 7:00. By 9:00 the team has a modelled table, a daily schedule, lineage and a dashboard, without leaving one interface.',
-    steps: storySteps,
-  },
-  {
-    id: 'shop',
-    tab: 'Shop team',
-    title: 'A day with the shop team.',
-    lede: 'Orders, products and customers, modelled in twelve SQL steps that live in Git. One command ships them; the platform runs, traces and shows them.',
-    cta: {to: '/demo', label: 'Try the shop yourself in the live demo →'},
-    steps: shopSteps,
-  },
-];
+const shopStory: TeamStory = {
+  id: 'shop',
+  tab: 'Shop team',
+  title: 'A day with the shop team.',
+  lede: 'Orders, products and customers, modelled in twelve SQL steps that live in Git. One command ships them; the platform runs, traces and shows them.',
+  cta: {to: '/demo', label: 'Try the shop yourself in the live demo →'},
+  steps: shopSteps,
+};
 
 function Story(): ReactNode {
   // `<section id="story">` is a real target, but Docusaurus only indexes anchors from
   // content pages; registering it keeps the `#story` links from `src/pages/index.tsx`
   // and `docs/intro/overview.md` checkable (docs#332).
   useBrokenLinks().collectAnchor('story')
-  const [storyIdx, setStoryIdx] = useState(0);
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [inView, setInView] = useState(false);
   const [hover, setHover] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const story = stories[storyIdx];
+  const story = shopStory;
   const steps = story.steps;
 
   useEffect(() => {
@@ -411,23 +326,6 @@ function Story(): ReactNode {
         <h2 className={styles.sectionTitle}>{story.title}</h2>
         <p className={styles.sectionLede}>{story.lede}</p>
         {story.cta ? <p><Link to={story.cta.to}>{story.cta.label}</Link></p> : null}
-        {stories.length > 1 ? (
-          <div role="tablist">
-            {stories.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={storyIdx === i}
-                onClick={() => {
-                  setStoryIdx(i);
-                  setActive(0);
-                }}>
-                {s.tab}
-              </button>
-            ))}
-          </div>
-        ) : null}
         <div
           role="tablist"
           aria-label="Steps"
@@ -524,6 +422,49 @@ function Story(): ReactNode {
             {step.why}
           </p>
         </div>
+      </div>
+    </section>
+  );
+}
+
+function AiSection(): ReactNode {
+  return (
+    <section id="ai" className={clsx(styles.section, styles.sectionAlt)}>
+      <div className={styles.container}>
+        <span className={styles.eyebrow}>AI on your terms</span>
+        <h2 className={styles.sectionTitle}>AI that works for you, on your terms.</h2>
+        <p className={styles.sectionLede}>
+          The assistant is a person of the platform, not an administrator: it does what
+          you may do, with your permissions, and the model is one you chose.
+        </p>
+        <div className={styles.whyCards}>
+          <article className={styles.whyCard}>
+            <h3>It acts as you</h3>
+            <p className={styles.whyLine}>
+              The assistant in Nova runs as the person who asked. It sees the tables
+              their groups may read and nothing else.
+            </p>
+          </article>
+          <article className={styles.whyCard}>
+            <h3>The model is yours</h3>
+            <p className={styles.whyLine}>
+              You connect a ModelEndpoint with your own URL and token. stardelt ships
+              no model and no endpoint of its own.
+            </p>
+          </article>
+          <article className={styles.whyCard}>
+            <h3>You can see what leaves</h3>
+            <p className={styles.whyLine}>
+              By default the model receives the question and the documentation of at
+              most five tables, never their rows. An administrator can allow query
+              results for one specific endpoint by setting <code>spec.sendRows</code>{' '}
+              (off by default).
+            </p>
+          </article>
+        </div>
+        <p>
+          <Link to="/docs/guides/ask">What the assistant sends, and when →</Link>
+        </p>
       </div>
     </section>
   );
@@ -892,6 +833,7 @@ export default function Home(): ReactNode {
       <main>
         <Pillars />
         <Story />
+        <AiSection />
         <WhatYouOwn />
         <EveryScreenHasAnApi />
         <DiveDeeper />
