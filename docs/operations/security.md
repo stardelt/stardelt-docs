@@ -285,7 +285,7 @@ An assistant is treated as untrusted code acting for a trusted person:
 
 stardelt ships no model and runs no inference. A model is an external, OpenAI-compatible endpoint
 that an administrator connects with a [`ModelEndpoint`](../reference/resources/modelendpoint); Nova
-is the only component that calls it, and today the probe is the only caller.
+is the only component that calls it. The probe and Ask are its callers; both use only the endpoint's configured purpose.
 
 - **A prompt goes to the endpoint an administrator named, and nowhere else.** The resource carries
   the base URL and the model id. When a feature sends a prompt to an endpoint with
