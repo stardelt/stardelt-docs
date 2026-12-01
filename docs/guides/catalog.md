@@ -194,6 +194,13 @@ a view, for a table without Iceberg metadata, or when the engine does not answer
 carries a red error beside it. For what runs maintenance on a schedule and how to check it, see
 [the checks page](../operations/checks).
 
+A point-in-time-correct join is ordinary SQL, not a separate feature store. Two tables that each
+keep a row's history (a timestamp or version column per row) are joined "as of" a moment with
+Trino's `NEAREST` join clause, `CROSS JOIN NEAREST (… MATCH …)`, which picks at most one row of the
+other relation for each row on the left, nearest on the comparison's key. `NEAREST` shipped in
+Trino 481; the charts pin Trino 484. stardelt ships no feature-store component; feature tables are
+normal catalog tables, and their grants apply.
+
 ## The tabs
 
 The tabs below the cards each answer one question about the same table:
