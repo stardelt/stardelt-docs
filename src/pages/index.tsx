@@ -19,44 +19,6 @@ import styles from './index.module.css';
 import StarButton from '@site/src/components/StarButton';
 
 /* ------------------------------------------------------------------ */
-/*  SVG icons                                                           */
-/* ------------------------------------------------------------------ */
-
-type IconProps = {size?: number};
-
-function IconLayers({size = 22}: IconProps): ReactNode {
-  return (
-    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden>
-      <path d="M10 2L2 6l8 4 8-4-8-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/>
-      <path d="M2 10l8 4 8-4" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/>
-      <path d="M2 14l8 4 8-4" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/>
-    </svg>
-  );
-}
-
-function IconGrid({size = 22}: IconProps): ReactNode {
-  return (
-    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden>
-      <rect x="2.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-      <rect x="11.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-      <rect x="2.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-      <rect x="11.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    </svg>
-  );
-}
-
-function IconTimeline({size = 22}: IconProps): ReactNode {
-  return (
-    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden>
-      <circle cx="10" cy="5" r="2" stroke="currentColor" strokeWidth="1.5"/>
-      <circle cx="10" cy="10.5" r="2" stroke="currentColor" strokeWidth="1.5"/>
-      <circle cx="10" cy="16" r="2" stroke="currentColor" strokeWidth="1.5" strokeDasharray="1.5 1.5"/>
-      <path d="M10 7v1.5M10 12.5v1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /*  Hero                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -200,17 +162,6 @@ stardelt mcp serve       # read-only tools unless you allow more`}</CodeBlock>
     </section>
   );
 }
-
-const generations = [
-  { now: 'S3 object storage', then: 'HDFS' },
-  { now: 'Apache Iceberg', then: 'Hive-style directories of files' },
-  { now: 'Iceberg REST catalog', then: 'Hive Metastore' },
-  { now: 'Spark Connect', then: 'spark-submit on YARN' },
-  { now: 'Trino', then: 'SQL on MapReduce' },
-  { now: 'Kafka in KRaft mode', then: 'ZooKeeper' },
-  { now: 'Airflow 3', then: 'cron files and XML workflows' },
-  { now: 'OIDC and OPA', then: 'Kerberos and per-service user lists' },
-];
 
 /* ------------------------------------------------------------------ */
 /*  Story                                                               */
@@ -579,61 +530,73 @@ function Story(): ReactNode {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Why                                                                 */
+/*  What you own                                                        */
 /* ------------------------------------------------------------------ */
 
-function Why(): ReactNode {
+const layers = [
+  {
+    title: 'Data',
+    line: 'Apache Iceberg tables and Parquet files on your S3-compatible storage (or the bundled store).',
+    leave: 'read them with any Iceberg engine',
+  },
+  {
+    title: 'Catalog',
+    line: 'The standard Iceberg REST catalog; its metadata in your Postgres.',
+    leave: 'point another engine at the same REST endpoint',
+  },
+  {
+    title: 'Sign-in',
+    line: 'Your OIDC provider; Nova keeps no passwords.',
+    leave: 'nothing to migrate',
+  },
+  {
+    title: 'Secrets',
+    line: 'Your secret store, through External Secrets.',
+    leave: 'nothing to migrate',
+  },
+  {
+    title: 'Pipeline code',
+    line: 'Plain SQL and specs in your Git repository.',
+    leave: 'the SQL runs on any Trino or Spark',
+  },
+  {
+    title: 'AI',
+    line: 'Your model, your endpoint, your token; Ask sends table documentation, never rows.',
+    leave: 'remove the ModelEndpoint',
+  },
+  {
+    title: 'The platform',
+    line: 'Apache 2.0; you can mirror or rebuild the images from source.',
+    leave: 'fork it',
+  },
+];
+
+function WhatYouOwn(): ReactNode {
   return (
     <section id="why" className={styles.section}>
       <div className={styles.container}>
-        <span className={styles.eyebrow}>Why stardelt</span>
-        <h2 className={styles.sectionTitle}>Yours. Open. Current.</h2>
-        <p className={styles.sectionLede}>Three promises that hold from the first install.</p>
+        <span className={styles.eyebrow}>What you own</span>
+        <h2 className={styles.sectionTitle}>Every layer is yours.</h2>
+        <p className={styles.sectionLede}>
+          Data, catalog, sign-in, secrets, pipeline code, the AI model and the
+          platform itself — each one yours, and each one has a way out.
+        </p>
         <div className={styles.whyCards}>
-          <article className={styles.whyCard}>
-            <div className={styles.whyIcon}>
-              <IconLayers size={28} />
-            </div>
-            <h3>Yours</h3>
-            <p className={styles.whyLine}>
-              No vendor in the data path: your cluster, your identity provider, your storage.
-            </p>
-            <ul className={styles.whyPoints}>
-              <li>Runs in your cluster, on storage you choose</li>
-              <li>Any OIDC provider you already run; Nova keeps no passwords</li>
-              <li>No phone-home, no licence server</li>
-            </ul>
-            <Link to="/docs/architecture/sovereignty">Sovereignty in detail →</Link>
-          </article>
-          <article className={styles.whyCard}>
-            <div className={styles.whyIcon}>
-              <IconGrid size={28} />
-            </div>
-            <h3>Open</h3>
-            <p className={styles.whyLine}>Apache 2.0, open formats, and a real way out.</p>
-            <ul className={styles.whyPoints}>
-              <li>Apache 2.0 across stardelt</li>
-              <li>Iceberg and Parquet at rest</li>
-              <li>Uninstall it and any Iceberg engine still reads your tables</li>
-            </ul>
-            <Link to="/docs/architecture/licenses">Licences →</Link>
-          </article>
-          <article className={styles.whyCard}>
-            <div className={styles.whyIcon}>
-              <IconTimeline size={28} />
-            </div>
-            <h3>Current</h3>
-            <p className={styles.whyLine}>
-              No legacy inside: every part is current-generation open source.
-            </p>
-            <ul className={styles.whyPoints}>
-              {generations.slice(0, 3).map((g) => (
-                <li key={g.then}>{`${g.now}, not ${g.then}`}</li>
-              ))}
-            </ul>
-            <Link to="/docs/architecture/current-generation">Read the rule →</Link>
-          </article>
+          {layers.map((layer) => (
+            <article key={layer.title} className={styles.whyCard}>
+              <h3>{layer.title}</h3>
+              <p className={styles.whyLine}>{layer.line}</p>
+              <ul className={styles.whyPoints}>
+                <li><strong>Leave by:</strong> {layer.leave}</li>
+              </ul>
+            </article>
+          ))}
         </div>
+        <p>
+          <Link to="/docs/architecture/sovereignty#what-you-own">
+            See the checks for each layer →
+          </Link>
+        </p>
       </div>
     </section>
   );
@@ -929,7 +892,7 @@ export default function Home(): ReactNode {
       <main>
         <Pillars />
         <Story />
-        <Why />
+        <WhatYouOwn />
         <EveryScreenHasAnApi />
         <DiveDeeper />
         <StarBand />
