@@ -13,11 +13,10 @@ one values file you keep in Git, and every cluster-specific decision is a value.
 
 :::caution The chart's default has no sign-in and no permissions
 The chart installs the core with `identity.mode: none`, and Lakekeeper runs with `allowall`. Everyone
-who reaches it can do everything. Set `identity.mode` before you expose it. The chart does not include
-the permission store (OpenFGA) or Spark. For table permissions by group, install with
-`IDENTITY=1 BASE_DOMAIN=<your domain> make platform` instead.
-The chart renders no `access-sync` job and no permission store; group-derived table permissions are
-part of the `make platform` and operator installs.
+who reaches it can do everything. Set `identity.mode` before you expose it. The chart includes no
+permission store (OpenFGA), no `access-sync` job and no Spark. For table permissions by group,
+install with `IDENTITY=1 BASE_DOMAIN=<your domain> make platform` instead; group-derived permissions
+are part of the `make platform` and operator installs.
 An external OIDC provider signs people in, but group-derived table permissions need the platform's
 own Keycloak: see [what does not follow the token](../architecture/identity#bring-your-own-oidc-provider).
 :::
@@ -32,12 +31,11 @@ own Keycloak: see [what does not follow the token](../architecture/identity#brin
 | Optional: an ingress controller | only if you want the chart's Ingress objects (`ingress.enabled`) |
 | **cert-manager** | the chart's Postgres backup plugin (`plugin-barman-cloud`) renders a self-signed `Issuer` and two `Certificate`s; without cert-manager the release cannot install. With `postgres.backup.enabled: false` the plugin is not installed and cert-manager is not needed |
 
-No ingress controller and no LoadBalancer are required. Without them the services stay
-`ClusterIP`: `kubectl port-forward` works, and Nova still reports live status. cert-manager is a
-different matter: the default install needs it, because the Postgres backup plugin gets its webhook
-and client certificates from it. Turning the backup off is the one way to install without it —
-`postgres.backup.enabled: false` means no WAL archive and no base backup, so the databases have no
-recovery point.
+No ingress controller and no LoadBalancer are required: the services stay `ClusterIP`,
+`kubectl port-forward` works, and Nova still reports live status. cert-manager is different: the
+default install needs it for the Postgres backup plugin's webhook and client certificates;
+`postgres.backup.enabled: false` is the one way to install without it, at the cost of no WAL archive,
+no base backup and no recovery point.
 
 ## Install a release
 
@@ -123,15 +121,23 @@ helm upgrade --install stardelt chart \
   -f my-values.yaml --wait
 ```
 
+The chart, `make install` from the same checkout and an operator `PlatformInstance` all create the
+same cluster-scoped pair, the `ClusterRole` and `ClusterRoleBinding`
+`nova-agent-token-reviewer-<namespace>` (the manifests hard-code the `stardelt` namespace). Use one
+of them per namespace. Moving a namespace to the chart needs `--take-ownership` in the command
+above, because the other two create the pair without Helm's ownership metadata; the guide's Helm
+floor (3.18) has the flag, and `make chart-install` passes it. `make uninstall` removes the pair and
+the Spark guard objects.
+
 That installs the **core** profile: SeaweedFS (S3), CloudNativePG (the catalog's Postgres),
 Lakekeeper (Iceberg REST catalog), Trino (query) and Nova (UI). Superset, Airflow, JupyterHub and
-the streaming/ML components are off — they are heavy, and most clusters want to decide separately.
+the streaming/ML components are off by default.
 
 ## Settings an administrator owns
 
-Everything lives under `chart/values.yaml`; the table lists what you are expected to change. With
-`ingress.mode: gateway` the chart needs the Gateway API v1 CRDs and a `Gateway` in the cluster;
-`ingress.className`, `ingress.annotations` and `ingress.tls` do not apply.
+Settings live under `chart/values.yaml`; the table lists what to change. `ingress.mode: gateway`
+needs the Gateway API v1 CRDs and a `Gateway`; `ingress.className`, `ingress.annotations` and
+`ingress.tls` do not apply.
 
 | Setting | Default | Effect |
 |---|---|---|
@@ -247,19 +253,18 @@ Two things in the stack are **cluster-scoped** and therefore only exist once per
   second SeaweedFS release impossible. Turn it on only if you run a single instance and need the
   chart's data-migration hook.
 
-Object names come from each sub-chart's `fullnameOverride`, so two releases coexist as long as they
-live in **different namespaces**, which is how the chart is built (`--namespace` everywhere, no
-hardcoded names). Same namespace, same release, different names: not supported. Use one values file
-per namespace.
+Object names come from each sub-chart's `fullnameOverride`: two releases coexist in **different
+namespaces** (the chart is built that way: `--namespace` everywhere, no hardcoded names). Same
+namespace, same release, different names: not supported. Use one values file per namespace.
 
 ## Distribution notes
 
 | Where you run | What to expect |
 |---|---|
-| **k3s** | the StorageClass comes with the distribution (`local-path`); install an ingress controller yourself if you want one — nothing in the chart needs host networking |
-| **EKS, GKE, AKS** | set `storage.className` (`gp3`, `standard-rwo`, `managed-csi`); use the cloud load balancer or install an ingress controller; nothing in the chart assumes host networking or hostPath |
-| **OpenShift** | **not verified.** Routes replace ingresses, and security context constraints may reject the upstream charts' `securityContext` blocks (several upstream images assume a fixed UID). Treat it as a porting project and report what you hit |
-| **Air-gapped** | mirror `ghcr.io/stardelt/*` and every upstream image into your registry, then set `images.pullSecrets` and the sub-chart keys above. The published stardelt images are public, so no secret is needed to pull them from the internet |
+| **k3s** | `local-path` StorageClass included; install your own ingress controller |
+| **EKS, GKE, AKS** | set `storage.className` (`gp3`, `standard-rwo`, `managed-csi`); use the cloud load balancer or an ingress controller; nothing assumes host networking or hostPath |
+| **OpenShift** | **not verified.** Routes replace ingresses, and security context constraints may reject the upstream `securityContext` blocks (several images assume a fixed UID). Treat it as a porting project and report what you hit |
+| **Air-gapped** | mirror `ghcr.io/stardelt/*` and every upstream image into your registry, then set `images.pullSecrets` and the sub-chart keys above; published stardelt images are public |
 
 The chart installs *software*; it does not create nodes, storage or DNS. If your cluster has those,
 stardelt fits.
