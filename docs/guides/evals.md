@@ -10,7 +10,7 @@ description: "Keep a catalog's questions with their known answers, run them afte
 ## What an eval is
 
 An **eval** is one question and the answer it must produce, kept with the catalog it belongs to. It
-is catalog context like a [guide](/docs/guides/catalog): reading it takes what browsing the catalog
+is catalog context like a [guide](catalog.md): reading it takes what browsing the catalog
 takes. But the eval is a test for people, not a capability of the model — the expected answer is
 never sent to a model, and a run only compares what came back with it.
 
@@ -110,7 +110,7 @@ evals:
 `stardelt bundle evals` creates each new question with the bundle's `ownerGroup` and corrects a differing expected
 answer in place, so runs are kept. It prints `unchanged`, `created` or `corrected` per question. With
 `--check` it writes nothing, prints `would-create` or `would-update` and exits `1`. A question that another group
-owns is refused. See the [bundle reference](/docs/reference/bundle#eval-questions).
+owns is refused. See the [bundle reference](bundle-reference.md#eval-questions).
 
 ## In CI
 

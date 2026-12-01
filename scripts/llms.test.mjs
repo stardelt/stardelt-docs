@@ -41,6 +41,14 @@ test('the full file carries every body', () => {
   assert.match(full, /Hello/)
 })
 
+test('the full file resolves a relative page link to an absolute URL', () => {
+  const pages = [
+    { title: 'A', url: '/docs/a', file: path.join(process.cwd(), 'docs/a.md'), body: 'See [B](b.md#top).' },
+    { title: 'B', url: '/docs/b', file: path.join(process.cwd(), 'docs/b.md'), body: 'B' },
+  ]
+  assert.match(renderFull(pages), /\[B\]\(https:\/\/stardelt\.io\/docs\/b#top\)/)
+})
+
 test('the docs root page lands in a named group, not an empty heading', () => {
   const index = renderIndex([{ title: 'Documentation', description: '', url: '/docs/', body: '' }])
   assert.match(index, /## General\n/)

@@ -101,7 +101,7 @@ stardelt.sql("SELECT current_user")   # up to 100 000 rows
 Results come back as a DataFrame, up to 100 000 rows. Spark works from this kernel too: `spark` opens a
 Connect session through the front of the cluster you named (`spark-<cluster>.<your-domain>`), or through the
 shared `spark.<your-domain>` server when you pass no `--cluster`, with your stored sign-in; data files are
-read by the platform — see [the Spark guide](/docs/guides/spark). Table **writes** from a laptop kernel are
+read by the platform — see [the Spark guide](spark.md). Table **writes** from a laptop kernel are
 not part of this guide: use a workspace kernel for a pipeline's write path. The kernel runs on your laptop,
 not on the platform: when your sign-in expires, run `stardelt login` again.
 
@@ -145,7 +145,7 @@ daily_totals(stardelt.sql("select day, amount from mobility.gold.trips")).head()
 Publish a notebook from JupyterLab with `stardelt.publish("my.ipynb")` in a cell (a one-click button in a
 stardelt panel is coming); see [Schedule SQL and notebooks](../guides/schedule). Keep pipelines as files in
 Git and let CI run `stardelt bundle deploy -t dev`: see [Publish pipelines from Git](../guides/publish-pipelines)
-and the [bundle reference](/docs/reference/bundle).
+and the [bundle reference](bundle-reference.md).
 
 ## Troubleshooting
 

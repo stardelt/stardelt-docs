@@ -126,7 +126,7 @@ On a **pull request** the same job can deploy a preview instead of the stage's o
       stardelt bundle deploy examples/shop-bundle -t dev --preview "pr-${{ github.event.number }}"
 ```
 
-The preview is a copy whose names carry the pull request's id, with no schedules; Nova removes it after its expiry, and a job on the `pull_request` **closed** event runs `stardelt bundle destroy examples/shop-bundle -t dev --preview "pr-${{ github.event.number }}" --yes` to remove it at once. A development target only; [Publish pipelines from Git](/docs/guides/publish-pipelines#a-preview-of-the-pull-request) has the limits and the migration refusal.
+The preview is a copy whose names carry the pull request's id, with no schedules; Nova removes it after its expiry, and a job on the `pull_request` **closed** event runs `stardelt bundle destroy examples/shop-bundle -t dev --preview "pr-${{ github.event.number }}" --yes` to remove it at once. A development target only; [Publish pipelines from Git](publish-pipelines.md#a-preview-of-the-pull-request) has the limits and the migration refusal.
 
 ## What the platform refuses
 
@@ -162,7 +162,7 @@ refused. The checks, and the outcome, are the ones in the table.
 
 ## Next
 
-- [Publish pipelines from Git](/docs/guides/publish-pipelines): the bundle, the plan, the deploy and the
+- [Publish pipelines from Git](publish-pipelines.md): the bundle, the plan, the deploy and the
   prune this page's last step runs.
-- [Service principals](/docs/guides/service-principals): the other non-human identity, with a stored
+- [Service principals](service-principals.md): the other non-human identity, with a stored
   secret, for a job that cannot mint a short-lived token.

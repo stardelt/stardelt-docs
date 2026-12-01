@@ -55,22 +55,22 @@ sign-in is needed, so scripts can tell the cases apart.
 | `stardelt mcp serve` | serve the read-only tools on stdio, for an MCP client | [AI assistants (MCP)](./mcp) |
 | `stardelt mcp config` | print how to register the server in an MCP client | [AI assistants (MCP)](./mcp) |
 | `stardelt skill` | print the agent skill (`SKILL.md`); with `--write DIR` install it | [AI assistants (MCP)](./mcp) |
-| `stardelt bundle init` | write a small bundle that passes validate | [Bundle reference](/docs/reference/bundle) |
-| `stardelt bundle validate` | check a bundle offline: no host, no sign-in | [Bundle reference](/docs/reference/bundle) |
-| `stardelt bundle plan` | ask Nova what deploying one target would do; writes nothing | [Bundle reference](/docs/reference/bundle) |
-| `stardelt bundle deploy` | deploy one target: Nova checks every pipeline first, then creates or updates them | [Bundle reference](/docs/reference/bundle) |
-| `stardelt bundle approve` | approve a migration plan a production deploy needs a second person for | [Bundle reference](/docs/reference/bundle) |
-| `stardelt bundle summary` | show what a deploy of one target left on the stage | [Bundle reference](/docs/reference/bundle) |
-| `stardelt bundle run` | start a deploy's pipelines and wait for each; stops at the first failure | [Bundle reference](/docs/reference/bundle) |
-| `stardelt bundle destroy` | remove what a deploy of one target put on the stage; only with `--yes` | [Bundle reference](/docs/reference/bundle) |
+| `stardelt bundle init` | write a small bundle that passes validate | [Bundle reference](bundle-reference.md) |
+| `stardelt bundle validate` | check a bundle offline: no host, no sign-in | [Bundle reference](bundle-reference.md) |
+| `stardelt bundle plan` | ask Nova what deploying one target would do; writes nothing | [Bundle reference](bundle-reference.md) |
+| `stardelt bundle deploy` | deploy one target: Nova checks every pipeline first, then creates or updates them | [Bundle reference](bundle-reference.md) |
+| `stardelt bundle approve` | approve a migration plan a production deploy needs a second person for | [Bundle reference](bundle-reference.md) |
+| `stardelt bundle summary` | show what a deploy of one target left on the stage | [Bundle reference](bundle-reference.md) |
+| `stardelt bundle run` | start a deploy's pipelines and wait for each; stops at the first failure | [Bundle reference](bundle-reference.md) |
+| `stardelt bundle destroy` | remove what a deploy of one target put on the stage; only with `--yes` | [Bundle reference](bundle-reference.md) |
 | `stardelt bundle rollback` | apply again the documents one recorded deploy applied; only with `--yes` | [Go back](./publish-pipelines#6-go-back) |
-| `stardelt bundle generate` | write a pipeline made in the interface into the bundle, with its SQL file | [Bundle reference](/docs/reference/bundle) |
-| `stardelt deployments list` | the newest recorded deploys, newest first; `--bundle` and `--target` narrow it | [Bundle reference](/docs/reference/bundle) |
-| `stardelt deployments show` | one recorded deploy: its pipelines and the documents it applied | [Bundle reference](/docs/reference/bundle) |
+| `stardelt bundle generate` | write a pipeline made in the interface into the bundle, with its SQL file | [Bundle reference](bundle-reference.md) |
+| `stardelt deployments list` | the newest recorded deploys, newest first; `--bundle` and `--target` narrow it | [Bundle reference](bundle-reference.md) |
+| `stardelt deployments show` | one recorded deploy: its pipelines and the documents it applied | [Bundle reference](bundle-reference.md) |
 | `stardelt maintenance run` | optimize small files, expire snapshots and remove orphan files for one catalog's tables | — |
 | `stardelt notebook publish` | publish a notebook as a new version that a schedule can pin | [Publish a notebook version](./schedule#publish-a-notebook-version) |
-| `stardelt dashboards export` | write a dashboard as a folder for a bundle; run it inside the bundle | [A dashboard folder](/docs/reference/bundle#a-dashboard-folder) |
-| `stardelt dashboards import` | import a bundle's dashboard folder for one target | [A dashboard folder](/docs/reference/bundle#a-dashboard-folder) |
+| `stardelt dashboards export` | write a dashboard as a folder for a bundle; run it inside the bundle | [A dashboard folder](bundle-reference.md#a-dashboard-folder) |
+| `stardelt dashboards import` | import a bundle's dashboard folder for one target | [A dashboard folder](bundle-reference.md#a-dashboard-folder) |
 | `stardelt setup vscode` | write the stardelt kernel for VS Code on your laptop | [VS Code on your laptop](./develop#vs-code-on-your-laptop) |
 
 Run any of them with `--help` for the values it takes.
@@ -101,7 +101,7 @@ stardelt mcp config                                         # the line an MCP cl
 ### Deploy a pipeline from a file
 
 `stardelt apply -f pipeline.json` takes one JSON or YAML object shaped like the body of the create-pipeline operation
-(`pipelines_create` in the [API reference](/docs/reference/api)): `name`, `ownerGroup`, a `sql` statement (or a
+(`pipelines_create` in the [API reference](../reference/api/index.md)): `name`, `ownerGroup`, a `sql` statement (or a
 `notebook`) — or a `tasks` list, one statement per task — and optionally `schedule`, `params` and `options`. A `tasks`
 list is passed through unchanged and Nova checks the per-task rules and the dependency graph; the shape is the one in
 [A pipeline with several tasks](bundle-reference.md#a-pipeline-with-several-tasks).
@@ -144,7 +144,7 @@ refuses ends the command with Nova's own sentence, so a check on a pull request 
 `stardelt apply -f pipelines/ --dry-run` and fail on a file that a real run would refuse.
 
 To start from a pipeline that was made in the interface, export it: `stardelt export NAMESPACE NAME > pipeline.yaml` writes its
-document (the same one [**Show definition**](/docs/guides/schedule#edit-a-pipelines-yaml) shows) as a file `stardelt apply -f` accepts; `--format json` writes JSON. A pipeline
+document (the same one [**Show definition**](schedule.md#edit-a-pipelines-yaml) shows) as a file `stardelt apply -f` accepts; `--format json` writes JSON. A pipeline
 that was written outside Nova, or has a shape the form does not edit, is still exported, with a note that `apply` cannot change it.
 
 `-f` can also name a directory: every `.json`, `.yaml` and `.yml` file directly inside it is applied in name order, one answer line per file, so a

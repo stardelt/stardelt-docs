@@ -12,7 +12,7 @@ with one SQL pipeline that you describe, try in your own development stage, chec
 production and keep in step with Git.
 
 You need the `stardelt` package ([install and sign in](python.md#sign-in)) and, for everything except `init` and `validate`, a host
-and a sign-in: `stardelt login`, or `STARDELT_TOKEN` in a CI job. In CI, sign in without a stored secret: see [Deploy from CI](/docs/guides/ci-deploys).
+and a sign-in: `stardelt login`, or `STARDELT_TOKEN` in a CI job. In CI, sign in without a stored secret: see [Deploy from CI](ci-deploys.md).
 
 Your group also needs a *pipeline identity*: the service identity `pipeline-<group>` that its pipelines run as, which an
 administrator creates once per group: a `ServicePrincipal` named `pipeline-<group>` with `spec.ownerGroup: <group>`. Until it is
@@ -26,7 +26,7 @@ group `demo` (`GROUP=` names another one) and also checks that the Catalogs `bro
 Every key and every command is listed on [Bundle reference](bundle-reference.md); this section shows the ones you need first.
 
 A bundle is a directory in Git that says what a team publishes: the pipeline files, the notebooks and SQL they run, the
-[dashboards](/docs/guides/dashboards) it promotes, and one target
+[dashboards](dashboards.md) it promotes, and one target
 per stage (`dev`, `test`, `prod`). `init` writes a small one that passes `validate`; neither command needs a host or a sign-in, so a
 pull request can run them:
 
@@ -268,7 +268,7 @@ When a row's commit differs and the stage has a repository URL, the row carries 
 
 A stage where no deploy has run shows `Nothing was deployed from a bundle yet. Pipelines made here or with stardelt apply are on the Pipelines page.` The link goes to the **Pipelines** page.
 
-The page is built on `GET /api/pipelines` (the `deployment` stamp), `GET /api/stages/compare?peer=<name>` (`status: ok`, `unauthorized` or `unreachable`) and `GET /api/deployments`; [the API reference](/docs/reference/api) lists the fields.
+The page is built on `GET /api/pipelines` (the `deployment` stamp), `GET /api/stages/compare?peer=<name>` (`status: ok`, `unauthorized` or `unreachable`) and `GET /api/deployments`; [the API reference](../reference/api/index.md) lists the fields.
 
 ## What is not there yet
 

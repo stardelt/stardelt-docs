@@ -15,7 +15,7 @@ its rows, its history and the people and jobs that read it.
 
 The tree on the left lists every catalog open to you, then its schemas, then the tables in each schema. The
 **Search tables…** box filters the tree as you type, so a table can be found by name without opening every schema.
-A catalog's own page lists its schemas and, once its [evals](/docs/guides/evals) have run, says
+A catalog's own page lists its schemas and, once its [evals](evals.md) have run, says
 `3 of 4 evals passed` (out of the questions that have a run), linked to the Evals page for that catalog.
 Clicking a schema opens its page: the tables and views in it, each row saying which of the two it is, and a row
 opens that table's page. Clicking a table in the tree opens the table page directly.

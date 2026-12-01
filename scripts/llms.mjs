@@ -33,6 +33,7 @@ export function pageOf(file, source) {
     description: data.description ?? '',
     url: path.posix.join('/docs', slug),
     body: body.trim(),
+    file,
     draft: data.draft === 'true' || data.unlisted === 'true',
   }
 }
@@ -80,11 +81,21 @@ export function renderIndex(pages) {
 }
 
 export function renderFull(pages) {
-  const parts = ['# stardelt documentation', '']
+  // A page link that names a file is relative for the versioned build; the flat file has no base
+  // URL, so resolve it to the page's absolute URL (or leave it alone when it names no page).
+  const byFile = new Map(pages.filter((page) => page.file).map((page) => [path.resolve(page.file), page]));
+  const resolve = (page, body) => body.replace(
+    /\]\((?!\/|#|[a-z][a-z0-9+.-]*:)([^)\s#]+\.mdx?)(#[^)\s]*)?\)/gi,
+    (match, target, anchor = '') => {
+      const hit = byFile.get(path.resolve(path.dirname(page.file), target));
+      return hit ? `](${ORIGIN}${hit.url}${anchor})` : match;
+    },
+  );
+  const parts = ['# stardelt documentation', ''];
   for (const page of pages) {
-    parts.push('---', '', `## ${page.title}`, '', `${ORIGIN}${page.url}`, '', page.body, '')
+    parts.push('---', '', `## ${page.title}`, '', `${ORIGIN}${page.url}`, '', page.file ? resolve(page, page.body) : page.body, '');
   }
-  return parts.join('\n')
+  return parts.join('\n');
 }
 
 async function main() {

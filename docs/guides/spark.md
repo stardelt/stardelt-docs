@@ -157,10 +157,10 @@ not with yours, and the group's storage access is the one it uses. A cluster ano
 shares with you through its viewers is on your Compute page but cannot be used: the platform
 gives a viewer no endpoint and no Start or Stop. The Compute card says both, under **runs as**
 and **catalog identity**
-([Your own tools](/docs/guides/connect-your-tools#a-clusters-card)).
+([Your own tools](connect-your-tools.md#a-clusters-card)).
 
 A cluster you may not use, or one that is stopped, is refused rather than started behind your back; see
-[Your own tools](/docs/guides/connect-your-tools#your-own-spark-clusters) for the Compute page itself.
+[Your own tools](connect-your-tools.md#your-own-spark-clusters) for the Compute page itself.
 
 ## Limits
 
@@ -193,11 +193,11 @@ A cluster you may not use, or one that is stopped, is refused rather than starte
   `stardelt login` token; without `--cluster` it uses the shared `spark.<your-domain>` front. Install
   `stardelt[spark,jupyter]` on the laptop first (the Connect client must be on the same Spark line as the
   server, which the extra pins). See
-  [Notebooks in VS Code](/docs/guides/develop#vs-code-on-your-laptop).
+  [Notebooks in VS Code](develop.md#vs-code-on-your-laptop).
 - A pipeline's notebook task still cannot reach Spark Connect: the network policy refuses its pod, so
   a scheduled notebook uses `%sql`. (The public demo has its own sandbox server.)
 - The habits that keep the shared driver healthy — a bounded result, one job instead of one per
-  item, a released cache — are on [Performance](/docs/guides/performance).
+  item, a released cache — are on [Performance](performance.md).
 
 The full list of what the platform does and does not protect is under
 [Known limits](../operations/security#known-limits).

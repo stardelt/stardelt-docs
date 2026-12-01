@@ -35,7 +35,7 @@ The **Load data** tab shows a form and a content box:
 
 When the load succeeds, the page says `Loaded <N> rows into <catalog>.<schema>.<table>` and offers
 **Open in catalog →** to the new table. The load itself appears under **Recent activity** on the
-[Overview](/docs/guides/tour-of-nova#recent-activity), with its row count. If the schema does not exist
+[Overview](tour-of-nova.md#recent-activity), with its row count. If the schema does not exist
 yet, it is created.
 
 ## What loading does
@@ -79,9 +79,9 @@ the Overview.
 
 - The table is in the catalog you chose, under the schema and name you typed. Find it in
   **Catalog**, or follow **Open in catalog →** from the success line.
-- The operation appears under **Recent activity** on the [Overview](/docs/guides/tour-of-nova#recent-activity)
+- The operation appears under **Recent activity** on the [Overview](tour-of-nova.md#recent-activity)
   with its row count and outcome; the row opens the Load data page.
-- The statement the engine ran is in your [query log](/docs/guides/query-log), with source
+- The statement the engine ran is in your [query log](query-log.md), with source
   **Nova**.
 
 ## From a file to a dashboard
@@ -222,6 +222,6 @@ Ingestion templates, SQL models with tests, and layer tags in the catalog.
 
 `POST /api/ingest/upload` and `POST /api/transfer` back the two forms.
 
-<NextStep to="/docs/guides/schedule" title="Schedule SQL and notebooks">
+<NextStep to="/guides/schedule" title="Schedule SQL and notebooks">
   Turn the notebook from step 3 into a pipeline that runs every night, and see each run.
 </NextStep>

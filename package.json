@@ -15,6 +15,7 @@
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
     "check:sidebars": "tsx scripts/check-sidebars.mjs",
+    "check:doc-links": "node scripts/check-doc-links.mjs",
     "check:page-budget": "node scripts/check-page-budget.mjs",
     "check:release-words": "node scripts/check-release-words.mjs",
     "wallpapers": "node scripts/wallpapers/render.mjs",

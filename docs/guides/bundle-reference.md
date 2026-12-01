@@ -142,7 +142,7 @@ commit and repository, the person, and the pipelines it wrote or removed. The la
 successful deploy says so (`{"action": "recorded", "id": 7}`). A deploy whose record cannot be
 written still succeeds — the pipelines are what matter — and its last line is
 `{"action": "not-recorded", "reason": "…"}`. The Deployments page lists the record under
-[Recorded deployments](/docs/guides/publish-pipelines#recorded-deployments).
+[Recorded deployments](publish-pipelines.md#recorded-deployments).
 
 ### Table context
 
@@ -166,7 +166,7 @@ context:
 ```
 
 A row needs `table` and a `guide`, `metrics` or both. `metrics` holds 1 to 20
-[metric definitions](/docs/guides/catalog#verified-queries), with the same fields as on the table page. A
+[metric definitions](catalog.md#verified-queries), with the same fields as on the table page. A
 definition whose words differ is deleted and created again (Nova never edits one), and a metric the bundle does not
 name is left alone.
 
@@ -181,7 +181,7 @@ name is left alone.
 ### Eval questions
 
 `evals:` names one `catalog` and 1 to 50 `questions`, each with `question` (1 to 500 characters) and `expected`,
-one of the three shapes in [Evals](/docs/guides/evals#the-three-answers). `stardelt bundle evals` stores them in that
+one of the three shapes in [Evals](evals.md#the-three-answers). `stardelt bundle evals` stores them in that
 catalog under the bundle's `ownerGroup`, matching each question by its text. A question that another group owns,
 or one the catalog holds twice, is a problem.
 
@@ -292,7 +292,7 @@ tasks:
   `spark-pipelines run` against the shared Spark Connect server, as the group's pipeline principal. `catalog`, `database`
   and `storage` still come from the task's `writes` and the group's bucket, never from the file.
 - A `spark-pipeline` task can be the writer of a `publish: wap` pipeline: the run puts `spark.wap.branch` into the graph's
-  session and the checks read the branch. See [Publish only checked data](/docs/guides/checked-publishing).
+  session and the checks read the branch. See [Publish only checked data](checked-publishing.md).
 
 ### A pipeline with several tasks
 
@@ -359,7 +359,7 @@ The stream's row appears among the bundle's pipeline rows; each block above show
 A bundle may name folders under `dashboards:`, each an unzipped Superset export (for example `dashboards/shop/`).
 `bundle plan` shows one `would-import-dashboards` row per folder, `bundle deploy` imports them, and `--prune` removes
 the dashboards the bundle no longer names — never a dashboard without this bundle's stamp. See
-[Dashboards](/docs/guides/dashboards) for the whole flow.
+[Dashboards](dashboards.md) for the whole flow.
 
 The manual path runs the two commands without a bundle deploy:
 

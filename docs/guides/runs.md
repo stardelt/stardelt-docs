@@ -83,9 +83,9 @@ longer exists answers a **Not found** card with the way back to the pipeline.
 
 ## Where the runs come from
 
-- A scheduled SQL statement: [Schedule SQL and notebooks](/docs/guides/schedule#schedule-a-sql-statement)
+- A scheduled SQL statement: [Schedule SQL and notebooks](schedule.md#schedule-a-sql-statement)
   turns a statement from the SQL editor into a pipeline that runs on a cron or an interval.
-- A scheduled notebook: [Schedule a notebook version](/docs/guides/schedule#schedule-a-notebook-version)
+- A scheduled notebook: [Schedule a notebook version](schedule.md#schedule-a-notebook-version)
   runs a pinned version of a notebook on a schedule.
 
 Both kinds land in the same table, so a SQL pipeline and a notebook schedule are visible side by side. The
@@ -94,7 +94,7 @@ Both kinds land in the same table, so a SQL pipeline and a notebook schedule are
 A person's run may also name the date it runs for and values for the pipeline's parameters — the
 pipeline page's **Run now** form, or `stardelt run` with `--date` and `--param`; the date and the values
 apply to that run only. A fire time the scheduler missed has no row at all — see
-[when a scheduled run is missed](/docs/guides/schedule#when-a-scheduled-run-is-missed).
+[when a scheduled run is missed](schedule.md#when-a-scheduled-run-is-missed).
 
 For several days at once, **Run for a range** on the pipeline page starts a backfill: one run for every scheduled
 date from **First date** to **Last date**, both included, at most 31 dates. **Dates that already ran** says what
@@ -102,7 +102,7 @@ happens to a date that has a run: **Skip them** (the default), **Redo failed** o
 edit the pipeline see the button, and only when the pipeline has a schedule; a paused pipeline is refused. A banner
 on the page follows the backfill until it ends. **Cancel backfill** stops the dates that have not started; a run
 that is already running finishes. The CLI starts the same backfill:
-[Run a pipeline and wait for it](/docs/guides/cli#run-a-pipeline-and-wait-for-it).
+[Run a pipeline and wait for it](cli.md#run-a-pipeline-and-wait-for-it).
 
 ## Who sees what
 
@@ -121,7 +121,7 @@ exist.
 ## Limits
 
 The page shows the newest 100 runs and has no paging, so a very busy platform shows the recent past rather than
-everything. For statements use the [Query log](/docs/guides/query-log), which pages and goes back 90 days by
+everything. For statements use the [Query log](query-log.md), which pages and goes back 90 days by
 default. For a task's log and a notebook's executed output, open the pipeline from the **Pipeline** column.
 
 ## Notification destinations

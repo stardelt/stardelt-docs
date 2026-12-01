@@ -10,7 +10,7 @@ description: "Connect a desktop SQL client, a BI tool or your own Spark clusters
 The platform's query engine speaks Trino's HTTP protocol, so a desktop SQL client, a BI tool, a Python
 script or anything else that speaks Trino connects to it from your own machine. The engine applies *your*
 grants — the catalogs, schemas and tables your account and groups may read — and the
-[query log](/docs/guides/query-log) shows the query with the kind of client that sent it. When SQL is not
+[query log](query-log.md) shows the query with the kind of client that sent it. When SQL is not
 enough, [**Your own Spark clusters**](#your-own-spark-clusters) below starts compute of your own.
 
 ## What you need
@@ -68,7 +68,7 @@ Do not commit the file or paste the token into a script that others can read; it
 ### 3. An unattended tool
 
 For a scheduled export, a server-side dashboard refresh or anything that runs without a person: a
-[service principal](/docs/guides/service-principals) with client credentials. It signs in with its own client
+[service principal](service-principals.md) with client credentials. It signs in with its own client
 id and secret, never with a person's password, and its grants are the principal's owner group — not yours.
 
 ## Settings
@@ -97,7 +97,7 @@ or through a BI tool in front of it, not through ODBC.
   filters, so your client reads the same columns and rows as the SQL editor.
 - **The query log.** Every statement is recorded under the user in the token, with **Source** naming the kind
   of client: **JDBC client**, **Python client**, **Trino CLI**, or the tool's own name when it identifies
-  itself ([where a query came from](/docs/guides/query-log#where-a-query-came-from)).
+  itself ([where a query came from](query-log.md#where-a-query-came-from)).
 
 ## Not available yet
 
@@ -135,8 +135,8 @@ The **Compute** page in Nova lists the Spark clusters you may use. A Spark clust
 when it needs it and stops when it is done — for a notebook that needs more memory, a job that takes longer
 than a statement should, or a set of experiments. It sits next to the SQL warehouse, which answers the
 statements you run by hand and on a schedule
-([Schedule a SQL statement](/docs/guides/schedule#schedule-a-sql-statement)). For the cells that use a
-cluster from a notebook, see [Spark in notebooks](/docs/guides/spark#a-bigger-cluster).
+([Schedule a SQL statement](schedule.md#schedule-a-sql-statement)). For the cells that use a
+cluster from a notebook, see [Spark in notebooks](spark.md#a-bigger-cluster).
 
 ### A cluster's card
 
@@ -235,4 +235,4 @@ administrator edits it.
 
 The page is a thin view over `GET /api/compute`, `POST /api/compute/{name}/start` and
 `POST /api/compute/{name}/stop`, and the resource behind it is documented in
-[SparkCluster](/docs/reference/resources/sparkcluster).
+[SparkCluster](../reference/resources/sparkcluster.md).

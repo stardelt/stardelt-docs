@@ -9,14 +9,14 @@ slug: /operate
 
 For administrators who install, secure and run stardelt. I want to …
 
-- **[check what I need before installing](/docs/getting-started/prerequisites)**
-- **[install on my cluster](/docs/getting-started/your-cluster)**
-- **[try it on one rented server](/docs/getting-started/hetzner-k3s)**
-- **[connect our sign-in provider](/docs/operations/sign-in)**
-- **[decide who sees which catalog](/docs/operations/access)**
-- **[back up and restore](/docs/operations/backups)**
-- **[monitor it with our Prometheus](/docs/operations/monitoring)**
-- **[find the logs](/docs/operations/monitoring#logs)**
-- **[fix a problem](/docs/operations/troubleshooting)**
-- **[upgrade](/docs/operations/upgrade)**
-- **[get ready for production](/docs/operations/production)**
+- **[check what I need before installing](getting-started/prerequisites.md)**
+- **[install on my cluster](getting-started/your-cluster.md)**
+- **[try it on one rented server](getting-started/hetzner-k3s.md)**
+- **[connect our sign-in provider](operations/sign-in.md)**
+- **[decide who sees which catalog](operations/access.md)**
+- **[back up and restore](operations/backups.md)**
+- **[monitor it with our Prometheus](operations/monitoring.md)**
+- **[find the logs](operations/monitoring.md#logs)**
+- **[fix a problem](operations/troubleshooting.md)**
+- **[upgrade](operations/upgrade.md)**
+- **[get ready for production](operations/production.md)**

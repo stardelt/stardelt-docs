@@ -514,7 +514,7 @@ function renderApi(document) {
   }
 
   const indexRows = ids.map((id) => [
-    `[${apiPageLabels(id).index}](/docs/reference/api/${id})`,
+    `[${apiPageLabels(id).index}](${id}.md)`,
     String(groups.get(id).length),
   ]);
   pages.set(
