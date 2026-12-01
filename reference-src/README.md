@@ -4,9 +4,9 @@ Do not edit these files by hand. `npm run sync:reference` rewrites them from the
 
 | Source | Repository | Commit | Synced |
 |---|---|---|---|
-| `schemas/*.json`, `examples/*.yaml` | [`stardelt/stardelt` `operator/`](https://github.com/stardelt/stardelt/tree/main/operator) | `e3e84840e6ad1e06c800dbff5538bfc85cfe53a2` | 2026-11-29 |
-| `nova-openapi.json` | [`stardelt/stardelt` `nova/`](https://github.com/stardelt/stardelt/tree/main/nova) | `108913eab41b0d30765fba6818b6508607c29308` | 2026-11-29 |
-| `cli.json` | [`stardelt/stardelt` `python/`](https://github.com/stardelt/stardelt/tree/main/python) | `b848cfc4ed16f48d88ffdb5616133d2fea642065` | 2026-11-28 |
+| `schemas/*.json`, `examples/*.yaml` | [`stardelt/stardelt` `operator/`](https://github.com/stardelt/stardelt/tree/main/operator) | `9ce847d440558940ec3420ab39ea3f31d3f041f5` | 2026-12-01 |
+| `nova-openapi.json` | [`stardelt/stardelt` `nova/`](https://github.com/stardelt/stardelt/tree/main/nova) | `056d3ba6fb8600c385a9367757fd434190f15ce8` | 2026-12-01 |
+| `cli.json` | [`stardelt/stardelt` `python/`](https://github.com/stardelt/stardelt/tree/main/python) | `55f3cbe6b7ca20676fff79c153a252cb2f77d9b4` | 2026-12-01 |
 
 `npm run gen:reference` turns these snapshots into `docs/reference/`; CI fails when the committed pages and
 the snapshots disagree. The snapshots are byte copies, but the generator drops references to internal design

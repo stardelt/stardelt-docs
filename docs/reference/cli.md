@@ -36,6 +36,15 @@ An agent in your terminal: it reads the catalog and data as you, with the platfo
 | `--once` | `QUESTION` | Answer one question and exit (0 on an answer, 1 on an error). |
 | `--max-steps` | a value | Model calls per question (default 8). Default: `8`. |
 
+### `stardelt agent serve`
+
+Serve the agent over HTTP for the managed pod (no terminal).
+
+| Option | Value | Meaning |
+| --- | --- | --- |
+| `--port` | a value | The port to listen on (default 8080). Default: `8080`. |
+| `--bind` | a value | The address to bind (the pod passes 0.0.0.0; default 127.0.0.1). Default: `127.0.0.1`. |
+
 ## `stardelt login`
 
 Sign in once with a code approved in a browser (device flow).

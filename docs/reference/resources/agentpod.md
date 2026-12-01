@@ -17,7 +17,7 @@ One agent pod per person: the person's identity-provider subject, their last-kno
 | --- | --- | --- | --- | --- | --- |
 | `spec.groups` | array of string | No |  | The person's groups as Nova last saw them, copied into the resource at creation so the operator never calls the identity provider. Optional and bounded. | max 32 |
 | `spec.idleStopMinutes` | integer | No | `60` | Minutes without a call before the pod stops. Never `0`: a person's pod always has an end. | min 1, max 1440; format `int32` |
-| `spec.image` | string | Yes |  | The agent harness image: `ghcr.io/stardelt/agent:<tag>` or `ghcr.io/stardelt/agent@sha256:<64 lower-case hex>`. | min 1, max 512 |
+| `spec.image` | string | Yes |  | The agent harness image: `ghcr.io/stardelt/agent:<tag>`, `ghcr.io/stardelt/agent@sha256:<64 lower-case hex>` or the pinned form `ghcr.io/stardelt/agent:<tag>@sha256:<64 lower-case hex>`. | min 1, max 512; pattern `^ghcr[.]io/stardelt/agent(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127}(@sha256:[0-9a-f]{64})?\|@sha256:[0-9a-f]{64})$` |
 | `spec.modelEndpoint` | string | Yes |  | Name of a `ModelEndpoint` in the same namespace: the model the pod reaches through Nova. | min 1, max 63; pattern `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$` |
 | `spec.owner` | string | Yes |  | The person's identity-provider subject: Keycloak's `sub` or Entra's `oid`. The pod acts as this person and nobody else. | min 1, max 128; pattern `^[A-Za-z0-9][A-Za-z0-9._@\|-]*$` |
 
@@ -34,6 +34,6 @@ One agent pod per person: the person's identity-provider subject, their last-kno
 
 ## Validation rules
 
-- the agent image is ghcr.io/stardelt/agent, by tag or digest
+- the agent image is ghcr.io/stardelt/agent, by tag, by digest, or both
 - spec.groups entries are 1 to 64 letters, digits and `.`, `_`, `-`, starting with a letter or digit
 - spec.groups names each group once
