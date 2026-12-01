@@ -88,16 +88,22 @@ $ stardelt setup vscode
 `stardelt setup vscode` writes the kernelspec `stardelt — <host>`. In VS Code, choose **Select Kernel →
 Another Kernel… → Jupyter Kernel…** and pick `stardelt — <host>`.
 
+A named cluster has its own front: `stardelt setup vscode --cluster analytics` writes the kernel
+`stardelt — analytics on <host>`, whose `spark` reaches `spark-analytics.<your-domain>`. `--spark-host <host>`
+pins any other Connect host; both flags only change what is written, so a wrong cluster shows up when the
+kernel connects.
+
 ```python
 import stardelt
 stardelt.sql("SELECT current_user")   # up to 100 000 rows
 ```
 
 Results come back as a DataFrame, up to 100 000 rows. Spark works from this kernel too: `spark` opens a
-Connect session through the platform's external front (`spark.<your-domain>`) with your stored sign-in, and
-data files are read by the platform — see [the Spark guide](/docs/guides/spark). Table **writes** from a
-laptop kernel are not part of this guide: use a workspace kernel for a pipeline's write path. The kernel
-runs on your laptop, not on the platform: when your sign-in expires, run `stardelt login` again.
+Connect session through the front of the cluster you named (`spark-<cluster>.<your-domain>`), or through the
+shared `spark.<your-domain>` server when you pass no `--cluster`, with your stored sign-in; data files are
+read by the platform — see [the Spark guide](/docs/guides/spark). Table **writes** from a laptop kernel are
+not part of this guide: use a workspace kernel for a pipeline's write path. The kernel runs on your laptop,
+not on the platform: when your sign-in expires, run `stardelt login` again.
 
 :::note stardelt 0.4
 `stardelt.sql()` from a local kernel needs `stardelt` 0.3.0 or newer, and the install line above pins
