@@ -9,13 +9,13 @@ slug: /use
 
 For people who find, query, load and schedule data in Nova. I want to …
 
-- **[find a table and see what it holds](/docs/guides/catalog)**
-- **[write and run SQL](/docs/guides/sql-editor)**
-- **[transform data with Spark in a notebook](/docs/guides/spark)**
-- **[ask a question in plain words](/docs/guides/ask)**
-- **[load a file or copy a table](/docs/guides/load-and-transfer)**
-- **[connect a database or an API](/docs/guides/connections)**
-- **[run SQL or a notebook on a schedule](/docs/guides/schedule)**
-- **[see what ran and why it failed](/docs/guides/runs)**
-- **[see where a table's data comes from](/docs/guides/query-log#on-a-table-page)**
-- **[use my own SQL client or BI tool](/docs/guides/connect-your-tools)**
+- **[find a table and see what it holds](guides/catalog.md)**
+- **[write and run SQL](guides/sql-editor.md)**
+- **[transform data with Spark in a notebook](guides/spark.md)**
+- **[ask a question in plain words](guides/ask.md)**
+- **[load a file or copy a table](guides/load-and-transfer.md)**
+- **[connect a database or an API](guides/connections.md)**
+- **[run SQL or a notebook on a schedule](guides/schedule.md)**
+- **[see what ran and why it failed](guides/runs.md)**
+- **[see where a table's data comes from](guides/query-log.md#on-a-table-page)**
+- **[use my own SQL client or BI tool](guides/connect-your-tools.md)**

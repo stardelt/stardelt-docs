@@ -169,7 +169,7 @@ The hints come from the profile, not from a model.
   A token minted without it is refused before any tool runs — the scope is missing from the sign-in request,
   not from the client's configuration.
 - **It is not part of the API.** `/mcp` sits outside `/api`, so it is not described in the
-  [API reference](/docs/reference/api), and it is not behind the interface's sign-in.
+  [API reference](../reference/api/index.md), and it is not behind the interface's sign-in.
 
 ### Who may call, and who can see the calls
 

@@ -7,7 +7,7 @@ description: "Run stardelt agent on your own machine or in the ghcr.io/stardelt/
 
 # The agent in your terminal and in a container
 
-`stardelt agent` is the [Agent](/docs/guides/ask) on your own machine. It finds tables, reads their documentation
+`stardelt agent` is the [Agent](ask.md) on your own machine. It finds tables, reads their documentation
 and runs read-only queries **as you**, with your groups' rights and no more, and answers in words. The
 model is the platform's: the agent reaches it through Nova, so no model key is ever on your machine, and
 your group's budget and the call log apply as in Nova.
@@ -23,7 +23,7 @@ stardelt --host https://<your Nova> agent --once "what is in silver.shop.stg_cus
 
 Each tool the agent uses is one muted line on stderr (`· catalog_search {"q":"orders"}`); the answer goes
 to stdout. `--endpoint NAME` picks the model endpoint; the default is the first reachable one an
-administrator offers to agents (purpose `agents`, see [Connect a model endpoint](/docs/guides/models)).
+administrator offers to agents (purpose `agents`, see [Connect a model endpoint](models.md)).
 `--max-steps` caps the model calls per question. With `--once` the exit code is `0` on an answer and `1`
 on an error.
 

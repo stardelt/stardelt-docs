@@ -34,11 +34,11 @@ failing the install.
 
 Starters get no high availability, no backups and no tuning. Use your own store for
 production: the starter is there so a person can try the platform without one. What a backup
-has to include is in [Backups](/docs/operations/backups).
+has to include is in [Backups](../operations/backups.md).
 
 ## Where to go next
 
-- [Identity](/docs/architecture/identity) — sign-in with your own provider, groups and admin roles.
-- [Secret stores](/docs/operations/secret-stores) — External Secrets and the store behind it.
-- [Components](/docs/architecture/services) — every application the platform runs.
-- [Your own cluster](/docs/getting-started/your-cluster) — the install that puts this together.
+- [Identity](identity.md) — sign-in with your own provider, groups and admin roles.
+- [Secret stores](../operations/secret-stores.md) — External Secrets and the store behind it.
+- [Components](services.md) — every application the platform runs.
+- [Your own cluster](../getting-started/your-cluster.md) — the install that puts this together.

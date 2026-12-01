@@ -170,7 +170,7 @@ It has three parts:
   when it was checked and the status message that says what is missing) and **Probe now**, the same
   check as `POST /api/model-endpoints/{name}/probe`. **Rated** counts this month's 👍 and 👎 on the
   endpoint's answers (`👍 12 · 👎 3`), or shows `—` when nobody rated one. **Evals** shows how many of the
-  last 30 days' [eval](/docs/guides/evals) runs on the endpoint passed (`18 of 20`), or `—` without a run.
+  last 30 days' [eval](evals.md) runs on the endpoint passed (`18 of 20`), or `—` without a run.
 - **This month — `YYYY-MM`** — tokens in, tokens out and the number of calls, per group and
   endpoint, largest first. `(none)` is the probe's own rows and callers without a group. A count
   with "about" after it was estimated from the bytes sent (`ceil(bytes / 4)`) because the endpoint
@@ -209,7 +209,7 @@ The page lists and probes endpoints and shows the calls; it does not create endp
 the `ask` purpose drives [the Agent](./ask.md). An endpoint with the `agents` purpose is also offered through
 Nova's model proxy, `https://<your Nova>/api/models/<endpoint>/v1`. It is OpenAI-compatible, takes the
 person's own Nova token as its API key, caps `max_tokens` at 4096, refuses streaming for now, and budgets
-and records every call like an Agent call. That is how [`stardelt agent`](/docs/guides/agent-terminal) reaches the
+and records every call like an Agent call. That is how [`stardelt agent`](agent-terminal.md) reaches the
 model without holding its key. Meanwhile
 the resource is the interface: see the
 [`ModelEndpoint` reference](../reference/resources/modelendpoint.md) for every field, and

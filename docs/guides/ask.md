@@ -19,9 +19,9 @@ instead, which Nova checks with `EXPLAIN` **as you** and never runs — you run 
 - **What the model sees of your data** — the candidate tables' documentation and the results of the
   Agent's read-only queries. A query result carries rows only when the endpoint's administrator set
   `spec.sendRows` (off by default); until then the model gets the columns and the row count, never the
-  values ([models](/docs/guides/models)). The endpoint's key is never sent.
+  values ([models](models.md)). The endpoint's key is never sent.
 
-After a model, a guide or a schema changes, [an eval](/docs/guides/evals) asks questions whose answers are known and says whether they still pass.
+After a model, a guide or a schema changes, [an eval](evals.md) asks questions whose answers are known and says whether they still pass.
 
 ## What it needs
 
@@ -72,7 +72,7 @@ Under it the panel says where your prompts go: `cloud · prompts leave your clus
 `on-premise · prompts stay here`, or on Auto `may use a cloud model · prompts may leave your cluster` when any
 ready endpoint runs at a provider.
 
-**Auto** ranks the ready endpoints by how well they passed this catalog's [evals](/docs/guides/evals) over the
+**Auto** ranks the ready endpoints by how well they passed this catalog's [evals](evals.md) over the
 last 30 days. If the first fails upstream (no answer, an error, a provider's rate limit, or an answer
 not in the expected shape), it asks the next one, once. Your own spent budget is never a reason to fall
 back. Each answer says `answered by <model>`, and after a fallback `after <endpoint> failed`. This
@@ -145,12 +145,12 @@ Each single-statement answer is one card:
   model tried twice.` in red. Nova asks the model for one correction before it reports a failure; the
   statement from the second attempt is shown either way.
 - **Sources** — the tables the model was given for the question, each a link into the catalog. With each
-  table, the model also gets up to five of its [verified queries](/docs/guides/catalog#verified-queries) and is told
+  table, the model also gets up to five of its [verified queries](catalog.md#verified-queries) and is told
   to copy a matching one's shape, so a table whose owners wrote verified queries gets answers in their words.
   It also gets the table's metric definitions (name, description, expression, time column and dimensions).
 - **Open in SQL editor** — takes the statement to `/query` with the `sql` parameter, filled in and
   **not run**. `⌘`/`Ctrl+Enter` does the same for the last answer.
-- **Mark as verified** — keeps a good answer as a [verified query](/docs/guides/catalog#verified-queries): pick one of
+- **Mark as verified** — keeps a good answer as a [verified query](catalog.md#verified-queries): pick one of
   the sources as **Table**, edit the **Question** if needed, and save. The statement is saved as shown, and the
   panel says `Verified on <catalog>.<ns>.<table>`. Only an administrator or the table's owner group may save one;
   anyone else gets the API's sentence under the form.
