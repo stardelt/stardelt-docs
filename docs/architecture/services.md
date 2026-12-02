@@ -7,13 +7,13 @@ description: "What a stardelt install contains: each component, what it does, it
 
 # Services
 
-What a stardelt install contains. For how the services connect, see
-[How it works](./how-it-works). Each component has one row; its settings are in the values file the
-row names, and its install step is the `make` target next to it.
+What a stardelt install contains; [How it works](./how-it-works) covers how they connect. Each
+component has one row: its settings in the values file the row names, its install step the `make`
+target next to it.
 
 ## Always installed
 
-These form the core: `make install-core`, or the umbrella chart's default values.
+These form the core: `make install-core`, or the umbrella chart's defaults.
 
 | Service | What it does | Chart and version | Where it is configured | License |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ These form the core: `make install-core`, or the umbrella chart's default values
 | CloudNativePG | Runs the PostgreSQL databases of the platform's services | `cnpg/cloudnative-pg` 0.29.1, operator 1.30.1 | `helm-values/cnpg.yaml`, `manifests/cnpg-postgres.yaml` · `make step-cnpg` | Apache 2.0 |
 
 [Apache Iceberg](https://iceberg.apache.org) (Apache 2.0) is the open table format every engine reads
-and writes. It is not a service you install: it lives inside the engines and the catalog.
+and writes; it lives inside the engines and the catalog, not as a service.
 
 ## Optional
 
@@ -39,7 +39,7 @@ the table says otherwise.
 | Apache Airflow | Runs scheduled pipelines | Apache Airflow chart 1.22.0, appVersion 3.2.2 | `helm-values/airflow.yaml` · `make step-airflow` | Apache 2.0 |
 | Apache Superset | Dashboards over Trino | Apache Superset chart 0.22.8, appVersion 6.1.0 | `helm-values/superset.yaml` · `make step-superset` | Apache 2.0 |
 | JupyterHub | Notebooks for each person | JupyterHub chart 4.4.5, appVersion 5.5.5 | `helm-values/jupyterhub.yaml` · `make install-notebooks` | BSD-3-Clause |
-| Apache Spark (Spark Connect + Spark Operator) | Distributed compute for jobs that outgrow Trino | Deployment, image pinned by digest | `manifests/spark.yaml` · `make install-spark` | Apache 2.0 |
+| Apache Spark (Spark Connect + Spark Operator) | Distributed compute for jobs that outgrow Trino | A group `SparkCluster`, rendered by the operator and run by the Spark operator; image pinned in the runtime catalogue | `chart/files/spark-runtimes.json` · `make install-spark` | Apache 2.0 |
 | Apache Kafka | The streaming bus: a `StreamApp` reads its topics and writes Iceberg tables | Strimzi chart 1.3.1, one KRaft broker | `helm-values/strimzi.yaml`, `manifests/kafka.yaml` · `make step-kafka` and `make step-spark-operator` | Apache 2.0 |
 | OpenBao | Stores connection secrets. Not installed by `make platform` | `openbao/openbao` chart, single-node store | `helm-values/openbao.yaml` · `make openbao` | MPL 2.0, the one [license exception](./licenses) |
 | External Secrets Operator | Copies secret values from an external store into Kubernetes `Secret`s | `external-secrets/external-secrets` 2.15.0 | `helm-values/external-secrets.yaml` · `make external-secrets` | Apache 2.0 |
@@ -47,27 +47,30 @@ the table says otherwise.
 
 ## stardelt's own control plane
 
-The stardelt Operator (Apache 2.0) turns small resources, such as `PlatformInstance`, `Lakehouse`,
-`Catalog` and `Pipeline`, into running services. It installs separately with `make install-operator`
+The stardelt Operator (Apache 2.0) turns small resources (`PlatformInstance`, `Lakehouse`, `Catalog`,
+`Pipeline`) into running services. It installs separately with `make install-operator`
 and `helm-values/operator.yaml`, where its image digest is pinned. Resources are described in the
 [resource reference](../reference/resources).
 
 ## stardelt Nova
 
-Nova is one pod in namespace `stardelt`, defined in `manifests/nova-deployment.yaml`; it serves the UI
-and the API under `/api/`. Its state lives in the CloudNativePG cluster `nova-pg`
+Nova is one pod in namespace `stardelt` (`manifests/nova-deployment.yaml`), serving the UI and the API
+under `/api/`. Its state lives in the CloudNativePG cluster `nova-pg`
 (`manifests/nova-pg.yaml`), which archives WAL and takes a daily base backup through Barman to
 `s3://backups/`, retention `14d`. Health check: `curl -s https://<baseDomain>/api/health` answers
 `{"status":"ok","db":"up"}`. Without a token, `GET /api/me` answers `401`. The image digest is pinned
-in that manifest, and `scripts/check-version-parity.sh` checks the pin.
+there and checked by `scripts/check-version-parity.sh`.
 
 ## Spark Connect
 
-One long-running driver Deployment in `stardelt`, in `manifests/spark.yaml`, with Kubernetes as the
-cluster manager: executors are created per query and released when it finishes. The endpoint is
-in-cluster only. Notebooks that use it fail to open a session when it is down; Trino and the catalog
-are unaffected, because the endpoint is not in their path. The runtimes catalogue is
-`chart/files/spark-runtimes.json`, applied as ConfigMap `stardelt-spark-runtimes`.
+Each owner group has its own `SparkCluster`, `spc-<name>`. Its server is `spc-<name>-server:15002`,
+in-cluster only; its front `spc-<name>-auth` is published as `spark-<name>.<baseDomain>`. It starts on
+first use (`POST /api/compute/ensure`) and stops when idle. Small (the default) gives the driver and each
+executor one core and 2 GiB, with up to 2 executors; medium 2 cores and 4 GiB, with 4; large 4 cores and
+8 GiB, with 8. The runtime catalogue `chart/files/spark-runtimes.json` is applied as ConfigMap
+`stardelt-spark-runtimes`; the public demo has its own cluster in `stardelt`. A notebook that cannot open
+a session leaves Trino and the catalog unaffected; the graph kind `spark-pipeline` runs against the
+cluster.
 
 ## stardelt Operator
 
@@ -80,22 +83,18 @@ create. The leader holds the `stardelt-operator-leader` Lease.
 ## Caveats
 
 - **OpenBao** is the one component outside the permissive policy (MPL 2.0, see
-  [Licenses](./licenses#the-exception-openbao)); the static seal key is Secret `openbao-seal-key` —
+  [Licenses](./licenses#the-exception-openbao)); its seal key is Secret `openbao-seal-key` —
   never delete it while the data volume exists, it is the only thing that unseals the store after a
   restart.
-- **SeaweedFS** keeps S3 machine-to-machine: do not enable the upstream OIDC IAM path on 4.25
-  (CVE-2026-77298, fixed in 4.40) and do not expose the Filer UI, which has no user authentication.
-- **Apache Kafka** is opt-in and off by default; a `StreamApp` needs `make step-kafka` and
-  `make step-spark-operator`.
-- **External Secrets** in `external` mode publishes exactly one cluster-scoped store,
-  `enterprise`, **unless** `spec.secrets.groups` is set: then every listed owner group gets its
-  own namespaced `SecretStore enterprise-<group>` and there is no cluster-scoped store, so one
-  group's identity cannot read another's path (stardelt/stardelt#1410). The path prefixes are
-  the enterprise store's policy, not a platform boundary. See
-  [Secret stores](../operations/secret-stores).
+- **SeaweedFS** keeps S3 machine-to-machine: do not enable upstream OIDC IAM on 4.25
+  (CVE-2026-77298, fixed in 4.40) or expose the Filer UI, which has no user authentication.
+- **External Secrets** in `external` mode publishes one cluster-scoped store,
+  `enterprise`, **unless** `spec.secrets.groups` is set: then each listed owner group gets its
+  own `SecretStore enterprise-<group>` and there is no cluster-scoped store, so one group's
+  identity cannot read another's path (stardelt/stardelt#1410). The path prefixes are the
+  enterprise store's policy, not a platform boundary ([Secret stores](../operations/secret-stores)).
 - **CloudNativePG's** backups run through the Barman Cloud plugin (GPL-3.0, a documented exception in
   [Licenses](./licenses#documented-exceptions)).
-- **Cert-manager** is a cluster prerequisite for sign-in, not installed by stardelt.
 
 ## How a service gets in {#service-selection-criteria}
 
