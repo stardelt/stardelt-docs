@@ -222,7 +222,7 @@ schedule:
   deploy), `notebook` (a published notebook and its version, or a file of the bundle: see below), `dbt` (a dbt project
   that runs as a task), `quality` (SQL assertions for a run) or `spark-pipeline` (a declared Spark graph — see
   [Declarative Spark pipelines](spark-pipelines.md)), **or** a `tasks` list giving each task its own statement, which
-  may hold a `dbt`, `quality` or `spark-pipeline` task ([A pipeline with several tasks](#a-pipeline-with-several-tasks)).
+  may hold a `python`, `dbt`, `quality` or `spark-pipeline` task ([A pipeline with several tasks](#a-pipeline-with-several-tasks)).
 - `schedule` needs both `cron` and `timezone` (an IANA zone such as `Europe/Berlin`); leave it out for an on-demand pipeline.
 - `triggers` starts a run when a table is updated: exactly one entry with `tablesUpdated` (1 to 10
   tables, each `catalog.schema.table`) and `mode` (`all`, the default, or `any`). It cannot come with
@@ -244,6 +244,19 @@ letter or a digit and uses only letters, digits, `.`, `_`, `-` and spaces (at mo
 beside it: `deploy` publishes the file to the bundle's group under its file name and pins the version Nova answers. Publishing bytes
 that equal the newest version stores nothing, so a repeated deploy does not create versions. A notebook is never deleted by `prune`
 or `destroy`: its versions are immutable.
+
+### A task that runs a Python file
+
+```yaml
+name: shop-report
+tasks:
+  - name: report
+    python:
+      file: python/report.py   # a file named under `files`; no version
+```
+
+A `python` task names a `.py` file of the bundle — a `files:` entry, never a version: the file travels in the bundle, and
+`deploy` publishes it and pins the version Nova answers.
 
 ### A task that runs dbt
 
@@ -310,9 +323,9 @@ tasks:
 
 - At most 30 tasks in one file.
 - A task name matches `^[a-z0-9][a-z0-9_-]{0,62}$` and is unique in the file.
-- Each task gives exactly one of `sql`, `sqlFile`, `notebook`, `dbt`, `quality` and `spark-pipeline`. A `sqlFile` must be
+- Each task gives exactly one of `sql`, `sqlFile`, `notebook`, `python`, `dbt`, `quality` and `spark-pipeline`. A `sqlFile` must be
   among the bundle's `files` (its text is read into `sql` when you plan or deploy); a `notebook` follows the notebook
-  rules above; a `dbt` task follows the rules below; a `spark-pipeline` task follows the rules above.
+  rules above; a `python` task follows the Python rules above; a `dbt` task follows the rules below; a `spark-pipeline` task follows the rules above.
 - `dependsOn` is a list of at most 8 task names from the same file, with no cycle.
 - A problem is printed with the file, the target and the task: `resources/gold.yaml (prod), task 'customer_ltv': …`.
 - `tasks` and `sql`/`sqlFile`/`notebook` cannot appear in one file together.
@@ -320,7 +333,7 @@ tasks:
 
 ### A stream app that is a file of the bundle
 
-A file with `kind: StreamApp` is not a pipeline: it has no `sql`, `sqlFile`, `notebook`, `schedule` or `params`, and `validate`
+A file with `kind: StreamApp` is not a pipeline: it has no `sql`, `sqlFile`, `notebook`, `python`, `schedule` or `params`, and `validate`
 refuses them with "a StreamApp is not a pipeline: remove …".
 
 ```yaml
@@ -436,10 +449,10 @@ prints what it printed before.
   does not print it: in a `production` target, copy the id to approve from the refused deploy's sentence.
 - A stream app of the bundle prints `would-create` or `would-update` in a plan and `created` or `updated` in a deploy, after
   the pipelines, with `"kind": "StreamApp"`; `summary` prints its row with `"kind": "StreamApp"` too.
-- A pipeline whose notebook is a file adds one thing to this: when the file differs from the newest published version, `plan` prints
+- A pipeline with a notebook file or a Python task file adds one thing to this: when the file differs from the newest published version, `plan` prints
   `{"action": "would-publish", "name": ..., "notebook": "<group>/<file name>", "kind": "Pipeline"}` instead of `would-create` or `would-update` (Nova can
   check the pipeline only after the new version exists), and `deploy` prints `{"action": "published", "name": ..., "notebook": ...,
-  "objectVersion": ..., "kind": "Pipeline"}` before the pipeline's own line. A refusal after the publish keeps the published version.
+  "objectVersion": ..., "kind": "Pipeline"}` before the pipeline's own line; a Python file's row names `python` instead of `notebook`. A refusal after the publish keeps the published version.
 - With `--diff`, `plan` and `deploy` also print, on standard error after the JSON lines, a unified diff for every update: one per
   field Nova names in `changes` (`statement` is compared line by line, `schedule`, `triggers`, `description`, `params` and `options` as YAML), headed
   `--- load sql (deployed)` and `+++ load sql (bundle)`. A change of the stamp alone (`deployment`) shows nothing, and a deployed
