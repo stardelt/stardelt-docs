@@ -132,17 +132,22 @@ FROM shared.scratch.readings_per_station ORDER BY readings DESC LIMIT 5
 
 ## A bigger cluster
 
-The shared Spark driver is small: at most two executors of one core and 1 GiB each. When a job needs
-more, use a **named cluster**. Create and start one in Nova → **Compute**, or from a cell:
+The cluster your group owns is small by default: a driver of one core and 2 GiB, and at most two
+executors of one core and 2 GiB each. A larger size is set on the cluster itself, on the Compute page
+([the sizes](connect-your-tools.md#create-and-change-a-cluster)); `stardelt.compute.ensure` always
+creates the small one. A group with no cluster gets one, running, from a cell:
 
 ```python
 import stardelt
 
-stardelt.compute.start("<cluster-name>")
+stardelt.compute.ensure("<your-group>")   # the group's cluster, created on first use
 ```
 
-Then name it and use `spark` as before; the next use of `spark` connects to that cluster instead of the
-shared one:
+An existing cluster comes back as it is, `Stopped` included; start it with
+`stardelt.compute.start("<cluster-name>")`. Nothing starts implicitly.
+
+Then use `spark` as before; it connects to the cluster your group owns. A person in more than one
+group that owns a cluster names the one to use:
 
 ```python
 import os
@@ -150,7 +155,7 @@ os.environ["STARDELT_CLUSTER"] = "<cluster-name>"
 spark.table("shared.bronze.pegelonline_measurements").count()
 ```
 
-A named cluster is its **owner group's** compute. Its driver runs as
+A cluster is its **owner group's** compute. Its driver runs as
 `spark-cluster-driver-<group>`, and the catalog sees that ServiceAccount's principal
 (`kubernetes~<id>`) — so a job on the cluster reads and writes with the owner group's grants,
 not with yours, and the group's storage access is the one it uses. A cluster another group
@@ -169,34 +174,37 @@ A cluster you may not use, or one that is stopped, is refused rather than starte
   column arrives unmasked through Spark.
 - A table written through Spark goes through the catalog: the session asks the catalog for a
   credential scoped to that table (Spark asks for it on every load), so no storage key of yours is
-  used. The identity behind the request is the signed-in person's on the shared server and the
-  owner group's on a named cluster. Use Spark where Trino cannot do the work, not to work around a
-  policy.
+  used. The catalog calls your session makes carry your token; the cluster's own identity is its
+  owner group's, because its driver runs as `spark-cluster-driver-<group>`. Use Spark where Trino
+  cannot do the work, not to work around a policy.
 - `collect()` and `toPandas()` stop at 512 MB (`spark.driver.maxResultSize`); aggregate first, or write the
   result to a table and read it with SQL.
 - There is no RDD API and no `sparkContext`: the plan runs on the server, so `df.rdd` fails. Use
   `DataFrame` calls, `mapInPandas` or `applyInPandas`.
-- Every call from outside the cluster is checked. Connect itself authenticates nobody, so the public
-  route `spark.<your-domain>` sits behind a token-checking front over TLS: a call without a valid token
-  is refused. Inside the cluster a notebook pod reaches the driver directly, and the network policy
-  admits members' notebook pods only.
+- Every call from outside the cluster is checked. Connect itself authenticates nobody, so each
+  cluster's front `spark-<name>.<your-domain>` checks the token over TLS and refuses a call without
+  a valid one, or with a token from outside the cluster's owner group, its viewers and the admin
+  group. Inside the cluster a notebook pod reaches `sc://spc-<name>-server.<namespace>.svc.cluster.local:15002`
+  directly, and the cluster's network policy admits the owner group's notebooks, Nova's pods and
+  Airflow workers only.
 - Public S3 buckets can be read anonymously (`s3a://bucket/path`); private buckets and the platform's own
   storage are not readable that way.
 - The notebook's Spark client and the platform's Spark server must be on the same Spark line; the session
   refuses with a sentence when they are not.
 - A restart of the Spark server ends the session: DataFrames and temporary views are gone, a running job is
-  not retried, and the next cell opens a new session. When a named cluster's server dies (for example out of
+  not retried, and the next cell opens a new session. When a cluster's server dies (for example out of
   memory), the operator recreates it after five minutes; its status message says
   `the server pod <pod> exited with <code>; recreating the server` until it runs again.
 - A kernel on your own machine reaches Spark Connect too: `stardelt setup vscode --cluster <name>` writes a
   kernel that sends `spark` through that cluster's own front, `spark-<name>.<your-domain>`, with your
-  `stardelt login` token; without `--cluster` it uses the shared `spark.<your-domain>` front. Install
-  `stardelt[spark,jupyter]` on the laptop first (the Connect client must be on the same Spark line as the
-  server, which the extra pins). See
+  `stardelt login` token; without `--cluster` it asks Nova for your group's cluster and uses that
+  one's front. Install `stardelt[spark,jupyter]` on the laptop first (the Connect client must be on
+  the same Spark line as the server, which the extra pins). See
   [Notebooks in VS Code](develop.md#vs-code-on-your-laptop).
-- A pipeline's notebook task still cannot reach Spark Connect: the network policy refuses its pod, so
-  a scheduled notebook uses `%sql`. (The public demo has its own sandbox server.)
-- The habits that keep the shared driver healthy — a bounded result, one job instead of one per
+- A pipeline's notebook task still cannot reach Spark Connect: its pod carries none of the labels
+  the cluster's network policy admits, so a scheduled notebook uses `%sql`. (The public demo has
+  its own sandbox server.)
+- The habits that keep the group's driver healthy — a bounded result, one job instead of one per
   item, a released cache — are on [Performance](performance.md).
 
 The full list of what the platform does and does not protect is under
@@ -216,7 +224,8 @@ The full list of what the platform does and does not protect is under
 
 ## How it works
 
-The first touch of `spark` asks Trino which catalogs you may see, then opens a new Spark Connect session
+The first touch of `spark` asks Nova which Spark cluster your group owns, then asks Trino which catalogs you
+may see and opens a new Spark Connect session against that cluster
 with one Iceberg catalog per name, each carrying your token, so the catalog itself decides what you may
 read. [How a notebook reaches Spark](../architecture/spark-connection) follows every step; the endpoint,
 its network policy and its sizing are on [Spark Connect](../architecture/services#spark-connect).

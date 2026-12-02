@@ -247,15 +247,16 @@ warning at install time.
 notebook (up to 25 MiB) need it. In gateway mode set the same limit on the Gateway; a smaller one
 fails the upload with the Gateway's own error, before Nova sees it.
 
-**Spark Connect is published as a `GRPCRoute`.** An `HTTPRoute` cannot carry the gRPC backend
-protocol, so in gateway mode the operator renders a `GRPCRoute` named `spark-connect` on
-`spark.<baseDomain>` in place of the Ingress. It attaches to the `Gateway` named by
-`spec.ingress.gateway.name` (and `spec.ingress.gateway.namespace` when set), and one rule
-without matches sends every gRPC method on that host to `spark-connect-auth:15002`, the
-token-checking front that refuses a token whose audience is not `spark-connect`. The operator
-renders it only with `spec.ingress.enabled`, `spec.ingress.mode: gateway`, a gateway name, a
-base domain and an `identity.mode` other than `none`.
+**Spark Connect is published per cluster.** In ingress mode the operator renders one Ingress per
+group `SparkCluster`, named `spark-<cluster>` on `spark-<cluster>.<baseDomain>`. An `HTTPRoute`
+cannot carry the gRPC backend protocol, so in gateway mode it renders a `GRPCRoute` of the same name
+and host in place of that Ingress. The route attaches to the `Gateway` named by
+`spec.ingress.gateway.name` (and `spec.ingress.gateway.namespace` when set), and one rule without
+matches sends every gRPC method on that host to `spc-<cluster>-auth:15002`, the cluster's own
+token-checking front. The front refuses a token whose audience is not `spark-connect` — one shared
+audience (stardelt/stardelt#1826) — and admits the cluster's owner group, its `spec.viewers` and the
+instance's admin group.
 
 The route carries no read or send timeout of its own: a Gateway that cuts a long-running
 `spark` call is configured on the Gateway. The Helm chart publishes no Spark Connect host in
-either mode; only the operator installs the token-checking front.
+either mode; only the operator installs a cluster's token-checking front.

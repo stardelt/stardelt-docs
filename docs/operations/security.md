@@ -96,8 +96,8 @@ exceptions)`.
 | JupyterHub proxy | `proxy-…` (1) | chart default | yes |
 | JupyterHub image puller, user scheduler | `continuous-image-puller-…`, `user-scheduler-…` (3) | chart default | yes |
 | JupyterHub single user | `jupyter-<user>` (0) | — | — |
-| Spark Connect driver | `spark-connect-…` (1) | `make platform` | yes |
-| Spark Connect executors | `stardelt-spark-exec-…` (0) | `make platform` | yes (template) |
+| Group `SparkCluster` driver (runs as `spark-cluster-driver-<group>`) | `spc-<name>-server` (1) | the operator | yes |
+| Group `SparkCluster` executors (runs as `spark-executor`, admitted by `spark-cluster-executor-pods`) | `stardelt-spark-exec-…` (0) | the operator | yes (template) |
 | StreamApp driver | `pegelonline-driver` (1) | the operator | yes |
 | StreamApp executors | `…-exec-…` (0) | the operator | — |
 | Trino coordinator | `trino-coordinator-…` (1) | `make platform` | yes |
@@ -130,9 +130,9 @@ exceptions)`.
 that declares the fields itself, and `the operator` a pod template built by the stardelt Operator.
 The counts are the pods running at that moment: a notebook, a Spark query and a Job come and go.
 A `—` in `restricted` marks a pod the sweep did not see; where the template is in the repository it
-was admitted with the same server-side dry run instead (the Spark Connect executor template above,
-and all 25 CronJob templates). A single-user notebook pod declares no security context of stardelt's
-own, so check that row after a notebook has run.
+was admitted with the same server-side dry run instead (the group `SparkCluster` executor template
+above, and all 25 CronJob templates). A single-user notebook pod declares no security context of
+stardelt's own, so check that row after a notebook has run.
 
 ### The chart exception
 
@@ -317,7 +317,7 @@ list names it.
 
 - **A standing key remains on the query engine.** Trino reads object storage with the platform's S3
   key, so anything that holds that key can read every file, whatever the table permissions say.
-  Spark's shared Connect server uses a credential the catalog vends per table for a short time, and
+  A group `SparkCluster`'s server uses a credential the catalog vends per table for a short time, and
   neither its driver nor its executors carry a platform key (`make verify-spark-no-platform-key`);
   the batch and stream paths still do (stardelt/stardelt#494).
 - **Row filters and column masks are not available in this release.** No install path lets you

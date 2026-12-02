@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" width="1200" height="1000" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
 <title id="title">How a notebook reaches Spark</title>
-<desc id="desc">A notebook kernel holds a lazy spark object. On first use it asks Trino for the catalogs the signed-in person may see, takes that person's token, and creates a new Spark Connect session at sc://spark-connect.stardelt.svc.cluster.local:15002. The session configures one Iceberg REST catalog per name, each pointing at Lakekeeper with the person's token, and reads and writes files through S3FileIO. The long-running Spark Connect driver checks the token and the grants with Lakekeeper and creates executor pods per query, which drop to zero when idle and reach object storage with the short-lived credential the catalog vends for each table. A NetworkPolicy around port 15002 admits members' notebook pods only, and every call from outside the cluster passes a token-checking front that refuses a call without a valid token. A named cluster takes a side path: Nova's compute API answers the cluster's endpoint.</desc>
+<desc id="desc">A notebook kernel holds a lazy spark object. On first use it asks Nova which Spark cluster its group owns, asks Trino for the catalogs the signed-in person may see, takes that person's token, and creates a new Spark Connect session at sc://spc-&lt;name&gt;-server.&lt;ns&gt;:15002. The session configures one Iceberg REST catalog per name, each pointing at Lakekeeper with the person's token, and reads and writes files through S3FileIO. The group's SparkCluster server checks the token and the grants with Lakekeeper and creates executor pods per query, which drop to zero when idle and reach object storage with the short-lived credential the catalog vends for each table. A NetworkPolicy around port 15002 admits the owner group's notebook pods, Nova and Airflow workers only, and every call from outside the cluster passes the cluster's own token-checking front at spark-&lt;name&gt;.&lt;baseDomain&gt;, which refuses a call without a valid token or from a group the cluster does not admit.</desc>
 <defs>
   <marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 Z" class="head"/></marker>
   <style>
@@ -97,12 +97,12 @@
 
 <!-- 7 side path: Nova compute -->
 <path d="M165,230 L165,290" class="edge-dash" marker-end="url(#ah)"/>
-<text x="180" y="264" class="s">only for a named cluster</text>
+<text x="180" y="264" class="s">the cluster your group owns</text>
 <rect x="40" y="290" width="340" height="120" rx="12" class="box"/>
 <circle cx="68" cy="322" r="14" class="n"/><text x="68" y="327" class="nt" text-anchor="middle">7</text>
 <text x="92" y="327" class="t">Nova: the compute API</text>
 <text x="60" y="358" class="m">GET /api/compute</text>
-<text x="60" y="378" class="d">the named cluster's phase and</text>
+<text x="60" y="378" class="d">the cluster's phase and</text>
 <text x="60" y="395" class="d">endpoint, read by _remote_for_cluster()</text>
 
 <!-- 5 session settings -->
@@ -119,12 +119,13 @@
 
 <!-- network boundary -->
 <rect x="560" y="440" width="480" height="180" rx="14" class="boundary"/>
-<text x="44" y="512" class="t">NetworkPolicy spark-connect-ingress</text>
-<text x="44" y="533" class="d">inbound port 15002: members'</text>
-<text x="44" y="550" class="d">notebook pods only</text>
+<text x="44" y="512" class="t">NetworkPolicy spc-&lt;name&gt;-ingress</text>
+<text x="44" y="533" class="d">inbound port 15002: the owner</text>
+<text x="44" y="550" class="d">group's notebook pods, Nova,</text>
+<text x="44" y="567" class="d">Airflow workers</text>
 <text x="44" y="588" class="t">From outside the cluster</text>
 <text x="44" y="609" class="d">the token-checking front on</text>
-<text x="44" y="626" class="d">spark.&lt;baseDomain&gt;: no valid</text>
+<text x="44" y="626" class="d">spark-&lt;name&gt;.&lt;baseDomain&gt;: no valid</text>
 <text x="44" y="643" class="d">token, no session</text>
 <path d="M420,505 L554,505" class="edge-dash"/>
 
@@ -133,9 +134,9 @@
 <text x="712" y="436" class="s">gRPC 15002</text>
 <rect x="620" y="470" width="380" height="110" rx="12" class="box-strong"/>
 <text x="648" y="504" class="t">Spark Connect driver</text>
-<text x="648" y="530" class="d">one Deployment, Kubernetes as the</text>
-<text x="648" y="547" class="d">cluster manager</text>
-<text x="648" y="566" class="m">sc://spark-connect.&lt;ns&gt;:15002</text>
+<text x="648" y="530" class="d">the group's SparkCluster server,</text>
+<text x="648" y="547" class="d">Kubernetes as the cluster manager</text>
+<text x="648" y="566" class="m">sc://spc-&lt;name&gt;-server.&lt;ns&gt;:15002</text>
 
 <!-- driver to Lakekeeper -->
 <path d="M720,580 L720,690" class="edge" marker-end="url(#ah)"/>

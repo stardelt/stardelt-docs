@@ -52,11 +52,12 @@ replacement it is an ordinary character, so a substitution that quotes a line fr
 the `$` out of the replacement, and prove the edit before applying anything:
 
 ```console
-$ sed -i 's|^    admin:$|    # #434 probe: this comment must restart the front\n    admin:|' manifests/spark-connect-auth.yaml
-$ sed -n '30,33p' manifests/spark-connect-auth.yaml
-    # #434 probe: this comment must restart the front
-    admin:
-      address:
+$ sed -i 's|^admin:$|# #434 probe: this comment must restart the front\nadmin:|' \
+    operator/crates/stardelt-operator/src/spark_connect_auth_envoy.yaml
+$ sed -n '1,3p' operator/crates/stardelt-operator/src/spark_connect_auth_envoy.yaml
+# #434 probe: this comment must restart the front
+admin:
+  address:
 ```
 
 ## Verifying an image pin
