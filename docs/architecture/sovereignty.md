@@ -37,16 +37,17 @@ your data on them.
 | **Your identity provider.** Users and groups can come from your own OIDC provider. Nova keeps no passwords. | [Identity](./identity). |
 | **Your storage.** Use the bundled SeaweedFS, or point the platform at your own S3-compatible store. | [Install on your own cluster](../getting-started/your-cluster). |
 | **Mirrorable images.** stardelt's own images live under `ghcr.io/stardelt/*` and deployments pin digests. | [Install on your own cluster](../getting-started/your-cluster#distribution-notes). |
+| **Your tables can be read without stardelt.** A table written through stardelt is read back with plain pyiceberg straight from the object store, with no stardelt component in the path. | Every fresh-node run's `journey` phase: [Checks](../operations/checks) (`make e2e-fresh-node`, `make verify-fresh-node`). |
 
 ## Not there yet
 
-These are goals, not features. Do not rely on them today.
+These are not proven on a release yet. Do not rely on them today.
 
 | Goal | State today |
 |---|---|
 | **Air-gapped install** | You can mirror images by hand and set pull secrets, but there is no tested profile or image bundle. |
-| **Network-egress list per release** | Not published yet: @tag@ is tagged, and the list of every name the platform resolves outside the cluster is not generated for a release. |
-| **The read-back exit test** | Uninstalling keeps the data; the automated run that reads the tables back without stardelt after an uninstall is not built. |
+| **Network-egress list per release** | Built: every fresh-node run writes `egress.txt` (every name the platform resolved outside the cluster) and `images.txt` next to its `report.txt`. No tagged release publishes them yet. |
+| **The read-back exit test** | Built: every fresh-node run's `journey` phase writes rows through stardelt and reads them back with plain pyiceberg straight from the object store. It has not run on a tagged release yet. |
 | **Tests on sovereign-cloud Kubernetes** | Verified on k3s on a single node only. |
 | **Pinned digests for every upstream image** | stardelt's own images are pinned. Upstream components are pinned by chart version. |
 | **Evidence kits for audits** (such as ISO 27001, BSI C5, SOC 2) | Not started. Certifying remains your responsibility. |
