@@ -13,7 +13,7 @@ identity, and what each service on the way is allowed to decide. It is for a per
 know what they are using, an administrator who has to explain it, and a reviewer who has to
 accept it.
 
-![How a notebook reaches Spark: the kernel asks Trino which catalogs the person may see, takes that person's token, and creates a new Spark Connect session at sc://spark-connect.stardelt.svc.cluster.local:15002. The session configures one Iceberg REST catalog per name pointing at Lakekeeper with the person's token. The driver checks the token and the grants with Lakekeeper and creates executors per query, which drop to zero when idle and reach object storage with the credential the catalog vends for the table. A NetworkPolicy admits members' notebook pods only on port 15002, and every call from outside the cluster passes a token-checking front that refuses a call without a valid token. A named cluster takes a side path through Nova's compute API.](/img/spark-connection.svg)
+![How a notebook reaches Spark: the kernel asks Nova which Spark cluster its group owns, asks Trino which catalogs the person may see, takes that person's token, and creates a new Spark Connect session against that cluster's server in the cluster network. The session configures one Iceberg REST catalog per name pointing at Lakekeeper with the person's token. The driver checks the token and the grants with Lakekeeper and creates executors per query, which drop to zero when idle and reach object storage with the credential the catalog vends for the table. A NetworkPolicy admits the owner group's notebook pods only on port 15002, and every call from outside the cluster passes the cluster's own token-checking front, which refuses a call without a valid token.](/img/spark-connection.svg)
 
 ## The short version
 
@@ -57,20 +57,21 @@ is mostly about.
    service refuses is left out with one line on stderr — and `warehouse` becomes the default when
    it loaded.
 
-6. **The engine.** The Connect driver runs as a single long-running Deployment with Kubernetes as
-   the cluster manager. It asks Lakekeeper for the catalog, where your token
-   and your grants are checked; it creates executor pods per query and releases them when the
-   query is done, so an idle platform runs the driver alone. Executors read and write the table
-   files through Iceberg's S3 client with the credential the catalog vends on every load, scoped to
-   that table; neither the driver nor an executor receives the platform's storage key, and the
-   executor admission policy refuses a pod that reads a Secret.
+6. **The engine.** The Connect driver is the group's `SparkCluster` (`spc-<name>-server`): a server
+   pod the Spark operator runs, with Kubernetes as the cluster manager. It asks Lakekeeper for the
+   catalog, where your token and your grants are checked; it creates executor pods per query and
+   releases them when the query is done, so an idle cluster runs the driver alone. Executors read and
+   write the table files through Iceberg's S3 client with the credential the catalog vends on every
+   load, scoped to that table; neither the driver nor an executor receives the platform's storage
+   key, and the executor admission policy (`spark-cluster-executor-pods`) refuses a pod that reads
+   a Secret.
 
-7. **A named cluster.** Selecting a cluster — `STARDELT_CLUSTER` in the notebook's environment —
-   sends `_remote_for_cluster()` to Nova's compute API
-   (`GET /api/compute`) for that cluster's phase and endpoint, and the session is built against
-   the endpoint it reports. Nothing is started implicitly: a stopped or failed cluster raises
-   `ClusterStopped` and names the two ways to start it, and one that is starting or stopping asks
-   you to wait.
+7. **Your cluster.** The session targets the Spark cluster your group owns; `STARDELT_CLUSTER` in
+   the notebook's environment names another one you may use. Either way the name reaches Nova's
+   compute API (`GET /api/compute`) for the cluster's phase and endpoint, and the session is built
+   against the endpoint it reports. Nothing is started implicitly: a stopped or failed cluster
+   raises `ClusterStopped` and names the two ways to start it, and one that is starting or stopping
+   asks you to wait.
 
 ## Who checks what
 
@@ -79,8 +80,8 @@ is mostly about.
 | Which catalogs are there for me? | Trino, through `SHOW CATALOGS`, and then Lakekeeper | A catalog you have no grant on is refused and left out of the session; the rest are listed. |
 | May I read this table? | Lakekeeper, with your token | A grant, or an error — at catalog, schema and table level, per person. |
 | Are rows and columns masked? | Trino, once a policy exists | No row filter or column mask can be defined in this release (stardelt/stardelt#50). When one exists it applies to `%sql`; a `spark` read is governed by the table's grants, so a masked column is readable there. |
-| Which files may the engine touch? | Nobody, per person | Spark: a short-lived, table-scoped credential the catalog vends on every load; it allows the reads and writes your grant allows, and the shared Connect server's driver and executors carry no platform key. Trino: the platform's S3 key; it reaches the bucket regardless of the table grants. |
-| Who may open a Connect channel at all? | Kubernetes, through a NetworkPolicy | From outside the cluster: a token-checking front (Envoy `jwt_authn`, audience `spark-connect`) on the public route `spark.<baseDomain>` over TLS, so a call without a valid token is refused `401`. Inside the cluster a notebook pod reaches the driver directly, and the NetworkPolicy admits members' notebook pods only, so a scheduled pipeline notebook's pod is still refused. |
+| Which files may the engine touch? | Nobody, per person | Spark: a short-lived, table-scoped credential the catalog vends on every load; it allows the reads and writes your grant allows, and a group `SparkCluster`'s driver and executors carry no platform key. Trino: the platform's S3 key; it reaches the bucket regardless of the table grants. |
+| Who may open a Connect channel at all? | Kubernetes, through a NetworkPolicy | From outside the cluster: the cluster's own token-checking front (Envoy `jwt_authn`, audience `spark-connect`) on `spark-<name>.<baseDomain>` over TLS, so a call without a valid token is refused `401`, and a valid token from outside the owner group, `spec.viewers` and the admin group is refused `403`. Inside the cluster a notebook pod reaches `sc://spc-<name>-server.<ns>.svc.cluster.local:15002` directly, and the cluster's NetworkPolicy admits pods labelled with the owner group, Nova's pods and Airflow workers only, so a scheduled pipeline notebook's pod is still refused. |
 
 The in-cluster NetworkPolicy applies to pods, not to the public route.
 

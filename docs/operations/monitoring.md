@@ -30,7 +30,6 @@ endpoints, stores the samples and alerts on them.
 | Airflow's statsd exporter | `airflow-statsd:9102/metrics` | `airflow_asset_orphaned` | Airflow sends statsd here; `statsd_exporter_lines_total` counts what arrived |
 | Nova | `nova:8081/metrics` | `nova_build_info` | the internal listener; `8080` is the SPA and answers HTML |
 | JupyterHub's hub | `hub:8081/hub/metrics` | `python_gc_objects_collected_total` | the only unauthenticated path on 8081; the hub API still needs a token |
-| Spark Connect driver | `spark-connect:4040/metrics/executors/prometheus` | `spark_info` | the driver's UI port; the body has no `# TYPE` lines |
 | OpenBao | `openbao:8200/v1/sys/metrics?format=prometheus` | `vault_core_active` | opt-in (`make openbao`); the path is not `/metrics` |
 
 A Prometheus that runs in another namespace needs the fully-qualified name,
@@ -120,17 +119,16 @@ on [Checks to run](./checks) with the other read-only checks.
 
 ## Who may read them
 
-Two groups. Most endpoints accept a request from any pod in the namespace; six are closed to
+Two groups. Most endpoints accept a request from any pod in the namespace; five are closed to
 everything but a pod that carries the label `app.kubernetes.io/name: prometheus`, in any namespace —
 the label the Prometheus Operator puts on its own pods:
 
 - **Open to any pod in the namespace:** Reloader `9090`, the Spark operator `8080`, the operator
   `8082`, Airflow's statsd exporter `9102`, Nova `8081`, OpenBao `8200`.
 - **Only a pod labelled `app.kubernetes.io/name: prometheus`:** Keycloak `9000`, SeaweedFS `9327`,
-  Lakekeeper `9000`, OpenFGA `2112`, JupyterHub's hub `8081` (`/hub/metrics`), the Spark Connect
-  driver `4040` at `spark-connect:4040/metrics/executors/prometheus`.
+  Lakekeeper `9000`, OpenFGA `2112`, JupyterHub's hub `8081` (`/hub/metrics`).
 
-A plain pod gets `connection refused` on those six:
+A plain pod gets `connection refused` on those five:
 
 ```text
 $ curl -s -o /dev/null -w '%{http_code}\n' http://lakekeeper:9000/metrics      # plain pod
@@ -140,12 +138,7 @@ $ curl -s -o /dev/null -w '%{http_code}\n' http://keycloak:9000/metrics       # 
 ```
 
 Run the scraper with that label (`metadata.labels: {app.kubernetes.io/name: prometheus}` on the Pod
-template) or the six endpoints stay dark.
-
-Spark Connect is the one gated endpoint whose port is also a user interface: `4040` is the driver's
-Spark UI as well as its metrics path, so a scraper-labelled pod can read its jobs, stages and
-environment page. The page carries no credential values (they are redacted) and no SQL tab; the
-Spark Connect gRPC port `15002` stays limited to members' notebooks.
+template) or the five endpoints stay dark.
 
 Keycloak is the one gated endpoint whose other port is deliberately open in-cluster: every platform
 component and the ingress controller must reach `8080` to sign in, so the policy restricts that port
@@ -269,8 +262,8 @@ The labels on the monitor itself (`prometheus: main` above) must match your Prom
 `serviceMonitorSelector`, or the monitor is never picked up. The same shape works for every row of
 the table; the Service port is named `metrics` for most of them — Reloader's is `http`, Airflow's
 statsd exporter's is `statsd-scrape`, and Nova's is `internal`. The label on the scraper Pod still
-decides on the six gated endpoints: a monitor for Keycloak, SeaweedFS, Lakekeeper, OpenFGA,
-JupyterHub's hub or the Spark Connect driver is read only when the Prometheus Pod carries
+decides on the five gated endpoints: a monitor for Keycloak, SeaweedFS, Lakekeeper, OpenFGA or
+JupyterHub's hub is read only when the Prometheus Pod carries
 `app.kubernetes.io/name: prometheus`.
 
 ## What has no Prometheus endpoint
@@ -286,6 +279,10 @@ the entry says so.
 - **JupyterHub's proxy** — no endpoint: `proxy-api:8001/metrics` is `404` once a probe carries the
   label its NetworkPolicy asks for (`hub.jupyter.org/network-access-proxy-api: true`); without it the
   connection is refused.
+- **A group `SparkCluster`** — no endpoint and no user interface: the runtime catalogue sets
+  `spark.ui.enabled: false`, so its driver's `4040` refuses a connection while the Connect port
+  `15002` answers (measured in the driver pod on 2026-12-02). Nothing to scrape; the Spark
+  operator's own metrics are in the table above.
 
 ## Check the endpoints
 
