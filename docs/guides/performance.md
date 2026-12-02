@@ -2,15 +2,15 @@
 title: "Performance: habits that keep a shared platform fast"
 sidebar_label: "Performance"
 slug: /guides/performance
-description: "Seven habits that keep the shared Spark driver and the cluster fast — a bounded result, one job instead of one per item, a released cache — with the limits they come from."
+description: "Seven habits that keep your group's Spark cluster fast — a bounded result, one job instead of one per item, a released cache — with the limits they come from."
 ---
 
 # Performance: habits that keep a shared platform fast
 
-Every notebook and every scheduled job on the platform shares one small cluster: one Spark driver and
-at most two executors. A pattern that is fine on a laptop — reading a whole table into pandas, one job
-per item of a loop, a cache nobody releases — is expensive when ten people do it at the same time, and
-it is the driver of everyone's session that pays. This page is the rules; [Sizing](../operations/production#sizing)
+Every notebook and every scheduled job in your group shares one small cluster (`spc-<name>`): a driver and
+at most two executors. A pattern that is fine on a laptop — reading a whole table into pandas, one job per item of a
+loop, a cache nobody releases — is expensive when the group does it at the same time, and it is the
+driver of every session that pays. This page is the rules; [Sizing](../operations/production#sizing)
 is what the node under them can carry. A statement a dashboard runs on every page load has a second
 lever: pre-compute it into a small table a schedule keeps fresh
 ([Query acceleration](./query-acceleration)).
@@ -23,10 +23,12 @@ The examples name `shared`. Use a catalog your groups were granted to: the **Cat
 
 | Limit | Value | Consequence |
 |---|---|---|
-| the shared driver's heap | 1 GiB (`spark.driver.memory`), in a 3 GiB pod | a result that lands in the driver competes with the platform |
-| one result's maximum size | 512 MiB (`spark.driver.maxResultSize`) | above it the call fails, it does not slow down |
-| each executor | 1 core and 1 GiB (`spark.executor.cores`, `spark.executor.memory`) plus 384 MiB overhead (`spark.executor.memoryOverhead`) | one task at a time per executor |
+| the driver's heap | 2 GiB (`spark.driver.memory`) | a result that lands in the driver competes with the group's sessions |
+| one result's maximum size | Spark's own default: the platform sets no `spark.driver.maxResultSize` | above it the call fails, it does not slow down |
+| each executor | 1 core and 2 GiB (`spark.executor.cores`, `spark.executor.memory`) | one task at a time per executor |
 | executors at once | 2 executors (`spark.dynamicAllocation.maxExecutors`) | concurrency comes from the SQL, not more tasks |
+
+Medium and large scale all three numbers (`SparkCluster` size).
 
 Measured on 2026-10-21: chunks of 250 000 rows made tasks of 11 MiB, produced 305 warnings in three
 hours and ended with the driver OOMKilled. Chunks of at most 20 000 rows — about 1 MiB per task — and a
@@ -39,8 +41,8 @@ notebook.
 
 ### 1. Bound a result before it crosses into the driver
 
-A `toPandas()` or `collect()` moves the entire result into the driver's 1 GiB heap, and above 512 MiB
-the call fails outright rather than slowing down.
+A `toPandas()` or `collect()` moves the entire result into the driver's 2 GiB heap, and a result past
+Spark's own size limit fails outright rather than slowing down.
 
 *Instead of*
 
@@ -134,7 +136,7 @@ for day in days:
 
 ### 5. Release a cache when you are done with it
 
-Cached blocks take up executor memory — 1 GiB per executor here — and nothing frees them on its own,
+Cached blocks take up executor memory — 2 GiB per executor here — and nothing frees them on its own,
 so a cache that outlives its use shrinks the cluster for every job that follows.
 
 *Instead of*
@@ -211,7 +213,7 @@ if n > 0:
 
 ## SQL is usually the cheaper path
 
-`%sql` runs on Trino, where a statement costs the warehouse and not the shared driver, and the engine
+`%sql` runs on Trino, where a statement costs the warehouse and not the group's driver, and the engine
 does the filtering, the joins and the aggregation before anything comes back. Filter early and name the
 columns — `SELECT *` on a wide table reads every column of every file — aggregate in the engine rather
 than in Python, and add a `LIMIT` while you are exploring instead of asking for the whole result. In the
@@ -240,4 +242,4 @@ page.
 - [Sizing](../operations/production#sizing) — what one node carries and how a component scales.
 - [Spark in notebooks](./spark) — the workspace, its limits and the messages it prints.
 - The notebook helper's [README](https://github.com/stardelt/stardelt/blob/@ref@/python/stardelt/README.md#keeping-the-shared-driver-healthy)
-  — the table the seven habits come from, with the same numbers.
+  — the table the seven habits come from.

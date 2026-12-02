@@ -156,11 +156,11 @@ Under those, a card says whose identity the cluster works with. **runs as** is t
 driver uses: `spark-cluster-driver` for a cluster owned by a person, `spark-cluster-driver-<group>` for a
 group's. **catalog identity** is the principal that ServiceAccount's token becomes in the catalog, written
 `kubernetes~<id>`. The owner group's catalog role is granted to that principal, so these two lines answer
-"whose tables does a job on this cluster touch?". Both are absent on the shared server and on the public
-demo's sandbox, which the platform installs itself.
+"whose tables does a job on this cluster touch?". Both are absent on the public demo's sandbox, which
+the platform installs itself.
 
-Below that, a shared cluster says `Shared · always on · for everyone` and offers no Start or Stop. Any other
-cluster says `Stops after <N> min idle`, with `Running since <time>` in front while it runs.
+Below that, a cluster says `Stops after <N> min idle`, with `Running since <time>` in front while it
+runs; the public demo's sandbox says it is shared by all visitors and resets nightly.
 
 ### When a cluster says Failed
 
@@ -220,16 +220,15 @@ card. The fields, in the order the dialog shows them:
 - **Max executors** — optional; blank means the size preset.
 - **Runtime** — like `spark-4.1-py3.13`.
 - **Image** — optional: an image built from a runtime image, pinned by digest.
-- **Idle minutes** — when the cluster stops itself after no use; `0` means never, and only the shared cluster
-  may have it.
+- **Idle minutes** — when the cluster stops itself after no use; `0` means never; this release refuses it for
+  a group cluster, so leave the field empty or set a positive number.
 - **Environment** — variables that appear in the driver and the executors.
 - **Spark settings** — the ones the platform does not own; its own defaults apply where you set nothing.
 
 ### Who sees what
 
 A cluster belongs to a group or to a person. Only they see it in the list, and only they and administrators
-may start or stop it. The shared cluster is the exception: everyone sees it and uses it, and only an
-administrator edits it.
+may start or stop it.
 
 ### For developers
 

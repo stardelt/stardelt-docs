@@ -10,7 +10,7 @@ description: "Work on the platform as yourself: JupyterLab in the browser, VS Co
 Your code runs next to the data, as you: the kernel and every query use your platform identity. You choose the
 editor — JupyterLab in the browser, or VS Code on your workspace or on your laptop.
 
-Whatever you choose, the same rules keep the shared cluster fast for everyone:
+Whatever you choose, the same rules keep the group's cluster fast for everyone:
 [Performance](performance.md) collects them with the limits they come from.
 
 ## Choose how you work
@@ -99,8 +99,8 @@ stardelt.sql("SELECT current_user")   # up to 100 000 rows
 ```
 
 Results come back as a DataFrame, up to 100 000 rows. Spark works from this kernel too: `spark` opens a
-Connect session through the front of the cluster you named (`spark-<cluster>.<your-domain>`), or through the
-shared `spark.<your-domain>` server when you pass no `--cluster`, with your stored sign-in; data files are
+Connect session through the front of the cluster you named (`spark-<cluster>.<your-domain>`), or through
+your group's cluster when you pass no `--cluster`, with your stored sign-in; data files are
 read by the platform — see [the Spark guide](spark.md). Table **writes** from a laptop kernel are
 not part of this guide: use a workspace kernel for a pipeline's write path. The kernel runs on your laptop,
 not on the platform: when your sign-in expires, run `stardelt login` again.
