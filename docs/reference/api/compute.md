@@ -18,7 +18,7 @@ Operation id `compute_list`: in Python `client.call("compute_list", …)`, on th
 
 `GET /api/compute`: the Spark clusters this caller may use.
 
-The Spark clusters the caller may use: an administrator sees every `SparkCluster` of the platform namespace, everyone else the ones owned by one of their groups, owned by them (`owner.user` is the sign-in name) and the `shared` one. Each row carries the owner, the class `size`, the `runtime`, the operator's `phase` (`Starting` for a requested `Running` before it has reported, `Stopped` otherwise) and `message`, the operator's reason while a cluster is `Failed` (a refused `SparkConnect`, a runtime that is not in the catalogue, a driver that cannot start), the Connect `endpoint` and `startedAt` while it runs (`endpoint` is absent when the caller reaches the cluster only through `spec.viewers`: such a server acts with its owner group's rights, so Nova issues a viewer no channel — #493), `lastActivityAt` once the operator reports it, `idleStopMinutes` (`0` on the shared cluster), `canUse`, `canAct`, whether the caller may start, stop or edit the cluster, and `shared`. Each `cluster` also carries `driverServiceAccount` and `workloadIdentity`, the ServiceAccount its driver runs as and the catalog principal its projected token becomes (`kubernetes~<uid>`); both are absent on a `platform` server. Next to them the Spark servers the platform's own manifests install appear with `kind: platform` — the shared server and the public demo's sandbox — carrying `mode` (`kubernetes` or `local`), the container `limits`, who shares it (`audience`), when it is restarted (`resetsAt`) and `yours`, whether it is the Spark the caller's own notebook uses. A visitor of the public demo sees the sandbox only: their `spark` is not the shared server. Nothing in Nova is state of its own: the operator translates a `SparkCluster` into the Spark server. Without a cluster connection (a local run) the answer is the one shared cluster. Answers `Cache-Control: no-store`.
+The Spark clusters the caller may use: an administrator sees every `SparkCluster` of the platform namespace, everyone else the ones owned by one of their groups or owned by them (`owner.user` is the sign-in name). Each row carries the owner, the class `size`, the `runtime`, the operator's `phase` (`Starting` for a requested `Running` before it has reported, `Stopped` otherwise) and `message`, the operator's reason while a cluster is `Failed` (a refused `SparkConnect`, a runtime that is not in the catalogue, a driver that cannot start), the Connect `endpoint` and `startedAt` while it runs (`endpoint` is absent when the caller reaches the cluster only through `spec.viewers`: such a server acts with its owner group's rights, so Nova issues a viewer no channel — #493), `lastActivityAt` once the operator reports it, `idleStopMinutes`, `canUse`, `canAct`, whether the caller may start, stop or edit the cluster. Each `cluster` also carries `driverServiceAccount` and `workloadIdentity`, the ServiceAccount its driver runs as and the catalog principal its projected token becomes (`kubernetes~<uid>`); both are absent on a `platform` server. Next to them the Spark server the platform's own manifests install appears with `kind: platform` — the public demo's sandbox — carrying `mode` (`kubernetes` or `local`), the container `limits`, who shares it (`audience`), when it is restarted (`resetsAt`) and `yours`, whether it is the Spark the caller's own notebook uses. A visitor of the public demo sees the sandbox only. Nothing in Nova is state of its own: the operator translates a `SparkCluster` into the Spark server. Without a cluster connection (a local run) the answer is an empty list. Answers `Cache-Control: no-store`.
 
 **Responses**
 
@@ -61,7 +61,7 @@ Operation id `compute_start`: in Python `client.call("compute_start", …)`, on 
 
 `POST /api/compute/{name}/start`: set `spec.state: Running`.
 
-Start one Spark cluster by merge-patching `spec.state: Running`; the answer is the updated cluster. Idempotent: a cluster already `Running` answers its view without a patch. A cluster the caller may not use and a name that does not exist both answer the same `404`. A non-administrator on the `shared` cluster answers `403` (it is always on). A cluster the operator is still `Starting` or `Stopping` answers `409`.
+Start one Spark cluster by merge-patching `spec.state: Running`; the answer is the updated cluster. Idempotent: a cluster already `Running` answers its view without a patch. A cluster the caller may not use and a name that does not exist both answer the same `404`. A caller outside the owner group answers `403`. A cluster the operator is still `Starting` or `Stopping` answers `409`.
 
 **Parameters**
 
@@ -75,7 +75,7 @@ Start one Spark cluster by merge-patching `spec.state: Running`; the answer is t
 | --- | --- |
 | `200` | The cluster, with `spec.state: Running` applied |
 | `401` | No token to sign in with |
-| `403` | A non-administrator on the shared cluster |
+| `403` | A caller outside the cluster's owner group |
 | `404` | No such cluster, or the caller may not use it |
 | `409` | The cluster is starting or stopping |
 | `502` | The cluster did not answer |
@@ -87,7 +87,7 @@ Operation id `compute_stop`: in Python `client.call("compute_stop", …)`, on th
 
 `POST /api/compute/{name}/stop`: set `spec.state: Stopped`.
 
-Stop one Spark cluster by merge-patching `spec.state: Stopped`; the answer is the updated cluster. Idempotent: a cluster already `Stopped` answers its view without a patch. A cluster the caller may not use and a name that does not exist both answer the same `404`. A non-administrator on the `shared` cluster answers `403` (it is always on). A cluster the operator is still `Starting` or `Stopping` answers `409`.
+Stop one Spark cluster by merge-patching `spec.state: Stopped`; the answer is the updated cluster. Idempotent: a cluster already `Stopped` answers its view without a patch. A cluster the caller may not use and a name that does not exist both answer the same `404`. A caller outside the owner group answers `403`. A cluster the operator is still `Starting` or `Stopping` answers `409`.
 
 **Parameters**
 
@@ -101,7 +101,7 @@ Stop one Spark cluster by merge-patching `spec.state: Stopped`; the answer is th
 | --- | --- |
 | `200` | The cluster, with `spec.state: Stopped` applied |
 | `401` | No token to sign in with |
-| `403` | A non-administrator on the shared cluster |
+| `403` | A caller outside the cluster's owner group |
 | `404` | No such cluster, or the caller may not use it |
 | `409` | The cluster is starting or stopping |
 | `502` | The cluster did not answer |

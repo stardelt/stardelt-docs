@@ -9,7 +9,7 @@ custom_edit_url: null
 
 # IngestionSource
 
-An ingestion source: one contract with three domain defaults (saas, enterprise, cdc).
+An ingestion source. Accepted by the release, but no controller reads it in this release — applying one does nothing (stardelt/stardelt#1896); it is redefined as "connection to bronze table" by D52.
 
 ## Spec
 
@@ -33,3 +33,7 @@ An ingestion source: one contract with three domain defaults (saas, enterprise, 
 | `status.conditions[].type` | string | Yes |  |  |  |
 | `status.observedGeneration` | integer (nullable) | No |  |  | format `int64` |
 | `status.phase` | string | No | `""` |  |  |
+
+## Validation rules
+
+- no controller reads this kind in this release — an IngestionSource does nothing (stardelt/stardelt#1896)

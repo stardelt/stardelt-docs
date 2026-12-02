@@ -9,7 +9,7 @@ custom_edit_url: null
 
 # Volume
 
-A governed folder of files in the object store with an owner group and grants.
+A governed folder of files in the object store with an owner group and grants. Accepted by the release; no controller reads it yet — its gateway API in Nova is stardelt/stardelt#92.
 
 ## Spec
 
