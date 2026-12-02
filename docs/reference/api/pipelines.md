@@ -62,7 +62,7 @@ Schedule a statement or a published notebook: create a `Pipeline` for one of the
 | `provenance.repository` | string (nullable) | No |  | The bundle's repository as an `https://host/path` address, so a later stage can link the pull request that promotes a commit. Omitted when the bundle's checkout names none. |  |
 | `provenance.revision` | string (nullable) | No |  | The commit the bundle was read at: 7 to 64 hex digits, with `-dirty` appended when the working tree had uncommitted changes. Omitted when the bundle is not in a Git checkout. |  |
 | `provenance.target` | string | Yes |  | The target of the bundle: 1 to 32 lower-case letters, digits and dashes. |  |
-| `publish` | string | No |  |  | `direct`, `wap` |
+| `publish` | string | No |  |  | `direct`, `wap`, `proposal` |
 | `schedule` | object | No |  | A cron expression and its IANA zone; both required when a `schedule` object is sent. |  |
 | `schedule.cron` | string | Yes |  |  |  |
 | `schedule.timezone` | string | Yes |  |  |  |
@@ -209,7 +209,7 @@ Check a pipeline document without writing it: the body is the body of `pipelines
 | `provenance.repository` | string (nullable) | No |  | The bundle's repository as an `https://host/path` address, so a later stage can link the pull request that promotes a commit. Omitted when the bundle's checkout names none. |  |
 | `provenance.revision` | string (nullable) | No |  | The commit the bundle was read at: 7 to 64 hex digits, with `-dirty` appended when the working tree had uncommitted changes. Omitted when the bundle is not in a Git checkout. |  |
 | `provenance.target` | string | Yes |  | The target of the bundle: 1 to 32 lower-case letters, digits and dashes. |  |
-| `publish` | string | No |  |  | `direct`, `wap` |
+| `publish` | string | No |  |  | `direct`, `wap`, `proposal` |
 | `schedule` | object | No |  | A cron expression and its IANA zone; both required when a `schedule` object is sent. |  |
 | `schedule.cron` | string | Yes |  |  |  |
 | `schedule.timezone` | string | Yes |  |  |  |

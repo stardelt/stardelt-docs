@@ -42,7 +42,7 @@ The dashboards this bundle and this owner group imported, each with the target, 
 
 Operation id `dashboards_import`: in Python `client.call("dashboards_import", …)`, on the command line `stardelt api dashboards_import`.
 
-Import one Superset dashboard archive for a bundle's target: every dataset is remapped onto the target's own `Trino <catalog>` database, the target's `databases/` file is added, every dashboard is stamped `certified_by: stardelt bundle <bundle>` / `certification_details: <target> @ <commit> #<sha256> by <ownerGroup>`, and Superset imports the result. The caller must be a member of the bundle's owner group; a deploy principal may only import to its own stage. An archive is refused when one of its dashboards already exists certified by another bundle or group. The answer is Superset's own import result plus the database stems that were mapped. A bundle belongs to the group that first recorded a deploy of it or imported a dashboard for it; a call that names another group answers 403, an administrator's too.
+Import one Superset dashboard archive for a bundle's target: every dataset is remapped onto the target's own `Trino <catalog>` database, the target's `databases/` file is added, every dashboard is stamped `certified_by: stardelt bundle <bundle>` / `certification_details: <target> @ <commit> #<sha256> by <ownerGroup>`, and Superset imports the result. The caller must be a member of the bundle's owner group; a deploy principal may only import to its own stage. An archive is refused when one of its dashboards already exists certified by another bundle or group. With `overwrite`, a dashboard the archive replaces that `stardelt-nova` is not an owner of is refused with 409, naming the owner and the two ways forward. The answer is Superset's own import result plus the database stems that were mapped. A bundle belongs to the group that first recorded a deploy of it or imported a dashboard for it; a call that names another group answers 403, an administrator's too.
 
 **Parameters**
 
@@ -62,6 +62,7 @@ Import one Superset dashboard archive for a bundle's target: every dataset is re
 | `400` | The body is not a dashboard archive, or a field has the wrong shape: `bundle` 3–40 lower-case letters, digits and dashes; `target` and `ownerGroup` 1–64 letters, digits, dots, underscores or dashes; `commit` lower-case hex |
 | `401` | Not signed in |
 | `403` | The caller is not a member of the bundle's owner group, a deploy principal names another stage, or a dashboard in the archive is certified by another bundle or owner group, or the bundle belongs to another group |
+| `409` | `overwrite` names a dashboard that already exists and `stardelt-nova` is not one of its owners |
 | `413` | The archive is larger than 16 MiB |
 | `422` | The target has no database for one of the archive's catalogs |
 | `502` | Superset answered an error, or could not be reached |

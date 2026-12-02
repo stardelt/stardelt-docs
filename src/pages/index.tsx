@@ -502,7 +502,7 @@ const layers = [
   },
   {
     title: 'AI',
-    line: 'Your model, your endpoint, your token; Ask sends table documentation, never rows.',
+    line: 'Your model, your endpoint, your token; Ask sends table documentation, and query results only where your administrator allows it.',
     leave: 'remove the ModelEndpoint',
   },
   {

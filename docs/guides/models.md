@@ -100,8 +100,11 @@ A `cloud` endpoint must use an `https://` URL; the resource is refused at apply 
 CRD's validation rule). Say `on-premise` only when it is true: this field is shown to the people
 whose prompts are sent.
 
-`spec.sendRows` is `false` unless you set it. While it is off, query results are never sent to the
-model: a question may carry the plan and the column names, not the rows.
+`spec.sendRows` is `false` unless you set it. While it is off, Nova's Agent sends the model no query
+result and no pipeline task log text: a question may carry the plan, the column names, the row count
+and how long a log is, not the values. An agent a person runs (`stardelt agent`, or their managed
+agent pod) is different: it sends what its tools read, rows included, to the endpoint it uses, so
+give the `agents` purpose only to endpoints you trust with data.
 
 ## The probe
 
