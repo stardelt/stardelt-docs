@@ -132,6 +132,33 @@ statement is refused with `429`: read or cancel one, or try again in a few minut
 them, and Nova restarts forget them. Poll at least every five minutes: the query engine cancels a query nobody asks about, and the
 statement then reads `CANCELED`.
 
+## A `.py` file as a pipeline task
+
+A `python` task runs a `.py` file that a bundle published, pinned by its immutable version. The task runs in a pod of the
+notebook image as the pipeline's run-as principal, with the catalog token and the pipeline's `connection`; the pod
+holds no storage credential.
+
+The task's parameters arrive twice: as `PARAM_<NAME>` environment variables (upper-case, with every character that is
+not a letter or a digit replaced by `_`) and through `stardelt.params()`, which lower-cases the names. `run_date` and
+`run_id` are always there and win over a saved parameter of the same name.
+
+```python
+import os
+import stardelt
+
+day = os.environ["PARAM_DAY"]       # a parameter given in the bundle
+day_again = stardelt.params()["day"]
+```
+
+Exit code `0` is success; any other code fails the task. Standard output and standard error are the task's log. There
+is no executed copy to inspect, unlike a notebook: nothing is uploaded when the script ends.
+
+A stop cancels the statements the helper recorded for the task, then gives the script `SIGTERM` and `SIGKILL` after a
+ten-second grace period.
+
+The bundle source is a `python` task with `file` and `params`; see
+[a task that runs a `.py` file](bundle-reference.md#a-task-that-runs-a-py-file) for its rules and what a deploy pins.
+
 ## What next
 
 - [The command line](./cli): every command, with an example each.
