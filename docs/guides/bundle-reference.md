@@ -245,18 +245,23 @@ beside it: `deploy` publishes the file to the bundle's group under its file name
 that equal the newest version stores nothing, so a repeated deploy does not create versions. A notebook is never deleted by `prune`
 or `destroy`: its versions are immutable.
 
-### A task that runs a Python file
+### A task that runs a `.py` file
+
+A script of the bundle instead of a notebook — the file people review and coding agents write best:
 
 ```yaml
-name: shop-report
 tasks:
-  - name: report
-    python:
-      file: python/report.py   # a file named under `files`; no version
+  - name: enrich
+    python: {file: enrich.py, params: {day: '2026-12-01'}}
 ```
 
-A `python` task names a `.py` file of the bundle — a `files:` entry, never a version: the file travels in the bundle, and
-`deploy` publishes it and pins the version Nova answers.
+- `file` names a file of the bundle; its name must end in `.py` and start with a letter or digit.
+- `params` is a mapping of string values, given to the task as `PARAM_<NAME>` environment variables and through
+  `stardelt.params()` (see [Python in notebooks and scripts](python.md#a-py-file-as-a-pipeline-task)).
+- Do not write `name` or `objectVersion`: `stardelt bundle deploy` publishes the file as a notebook-versioned object
+  and pins the version it got, so a deploy is reproducible and a run executes exactly the bytes that were published.
+- The task runs in a pod of the notebook image, as the pipeline's principal: it has the catalog token and its
+  `connection`, and no object-store key.
 
 ### A task that runs dbt
 
