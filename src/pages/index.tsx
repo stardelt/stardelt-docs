@@ -49,11 +49,11 @@ function HomepageHero(): ReactNode {
           </div>
           <span className={styles.eyebrow}>Open source · Apache 2.0 · Kubernetes-native</span>
           <h1 className={styles.heroTitle}>
-            The data platform you own outright.
+            Own your data stack.
           </h1>
           <p className={styles.heroSubtitle}>
-            It runs in your Kubernetes, signs in with your identity provider, keeps your data as open
-            Iceberg tables on your storage, and nobody, not even us, can switch it off.
+            Data, catalog, sign-in, secrets, pipelines and the AI model run where you choose — and you
+            can leave any day with your tables intact.
           </p>
           <div className={styles.ctaRow}>
             <Link
@@ -827,7 +827,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title={siteConfig.title}
-      description="The data platform you own outright. It runs in your Kubernetes, signs in with your identity provider, keeps your data as open Iceberg tables on your storage, and nobody, not even us, can switch it off."
+      description="Own your data stack. Data, catalog, sign-in, secrets, pipelines and the AI model run where you choose — and you can leave any day with your tables intact."
     >
       <HomepageHero />
       <main>
