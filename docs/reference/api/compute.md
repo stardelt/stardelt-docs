@@ -50,7 +50,7 @@ The caller's group cluster: the one already owned by `group`, or a new `SparkClu
 | `200` | The group's cluster, existing or created |
 | `400` | The group name cannot be a cluster name |
 | `401` | No token to sign in with |
-| `403` | The caller is not a member of the group |
+| `403` | The caller is not a member of the group, or the sign-in is shared (the public demo) |
 | `409` | The cluster changed while it was created |
 | `502` | The cluster did not answer |
 | `503` | No cluster connection |
@@ -75,7 +75,7 @@ Start one Spark cluster by merge-patching `spec.state: Running`; the answer is t
 | --- | --- |
 | `200` | The cluster, with `spec.state: Running` applied |
 | `401` | No token to sign in with |
-| `403` | A caller outside the cluster's owner group |
+| `403` | A caller outside the cluster's owner group, or a shared sign-in |
 | `404` | No such cluster, or the caller may not use it |
 | `409` | The cluster is starting or stopping |
 | `502` | The cluster did not answer |
@@ -101,7 +101,7 @@ Stop one Spark cluster by merge-patching `spec.state: Stopped`; the answer is th
 | --- | --- |
 | `200` | The cluster, with `spec.state: Stopped` applied |
 | `401` | No token to sign in with |
-| `403` | A caller outside the cluster's owner group |
+| `403` | A caller outside the cluster's owner group, or a shared sign-in |
 | `404` | No such cluster, or the caller may not use it |
 | `409` | The cluster is starting or stopping |
 | `502` | The cluster did not answer |

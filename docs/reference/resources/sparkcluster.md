@@ -28,7 +28,7 @@ Spark compute for the platform, a team or one person: size, runtime, settings; s
 | `spec.executor` | object (nullable) | No |  | The pod shape of a driver or an executor. Absent fields follow the size class. |  |
 | `spec.executor.cores` | integer (nullable) | No |  |  | min 1, max 16; format `int32` |
 | `spec.executor.memory` | string (nullable) | No |  | For example `4Gi`. | pattern `^[1-9][0-9]*(Mi\|Gi)$` |
-| `spec.idleStopMinutes` | integer | No | `60` | Minutes without a job before the cluster stops by itself. `0` (never) is reserved for the shared cluster. | min 0, max 1440; format `int32` |
+| `spec.idleStopMinutes` | integer | No | `60` | Minutes without a job before the cluster stops by itself. `0` means it never stops. | min 0, max 1440; format `int32` |
 | `spec.image` | string (nullable) | No |  | A custom image, pinned by digest so a tag cannot move under the cluster. | max 512 |
 | `spec.maxExecutors` | integer (nullable) | No |  |  | min 0, max 50; format `int32` |
 | `spec.owner` | object | Yes |  | Who owns a `SparkCluster`: a group, or as an exception one person. |  |

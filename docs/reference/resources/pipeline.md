@@ -24,7 +24,7 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 | `spec.notify.onSuccess` | array of string | No |  | Destinations told when the run succeeds. | max 5 |
 | `spec.ownerGroup` | string (nullable) | No |  | The group that owns the pipeline: its members see it, run it and pause it in Nova. Optional so that existing pipelines keep working; a pipeline without an owner is visible to administrators only. | min 1, max 64; pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$` |
 | `spec.params` | object (map of string) | No |  | Values for `${params.<name>}` in task statements. |  |
-| `spec.publish` | string | No | `direct` | `direct` (default) or `wap`; `wap` needs a `quality` task with at least one check. | `direct`, `wap` |
+| `spec.publish` | string | No | `direct` | `direct` (default), `wap` or `proposal`; `wap` and `proposal` need a `quality` task with at least one check and a `notebook` or `spark-pipeline` task that writes. `proposal` stops after the checks and keeps its audit branch for a person to decide. | `direct`, `wap`, `proposal` |
 | `spec.retries` | object (nullable) | No |  | Retry policy applied to every task. |  |
 | `spec.retries.attempts` | integer | Yes |  | Extra attempts after the first failure. | min 0, max 10; format `int32` |
 | `spec.retries.backoff` | string (nullable) | No |  | Wait between attempts, for example `5m`. Absent means one minute. |  |

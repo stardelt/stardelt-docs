@@ -19,7 +19,8 @@ instead, which Nova checks with `EXPLAIN` **as you** and never runs — you run 
 - **What the model sees of your data** — the candidate tables' documentation and the results of the
   Agent's read-only queries. A query result carries rows only when the endpoint's administrator set
   `spec.sendRows` (off by default); until then the model gets the columns and the row count, never the
-  values ([models](models.md)). The endpoint's key is never sent.
+  values, and a pipeline task's log reaches it only as its line count ([models](models.md)). The
+  endpoint's key is never sent.
 
 After a model, a guide or a schema changes, [an eval](evals.md) asks questions whose answers are known and says whether they still pass.
 

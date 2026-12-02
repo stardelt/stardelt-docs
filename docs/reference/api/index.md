@@ -39,7 +39,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/openapi.json](openapi.json.md) | 1 |
 | [/api/pipelines](pipelines.md) | 6 |
 | [one pipeline](pipelines-item.md) | 9 |
-| [/api/pipelines runs](pipelines-runs.md) | 8 |
+| [/api/pipelines runs](pipelines-runs.md) | 10 |
 | [/api/query](query.md) | 1 |
 | [/api/query-log](query-log.md) | 6 |
 | [/api/runs](runs.md) | 1 |
@@ -51,5 +51,6 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/streams](streams.md) | 5 |
 | [/api/verified-queries](verified-queries.md) | 2 |
 | [/api/version](version.md) | 1 |
+| [/api/volumes](volumes.md) | 1 |
 | [/api/warehouses](warehouses.md) | 2 |
 | [/api/workspace](workspace.md) | 3 |

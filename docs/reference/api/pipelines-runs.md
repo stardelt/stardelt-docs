@@ -69,6 +69,32 @@ One run of a pipeline with its task instances. The run id is looked up through t
 | `502` | The scheduler or the cluster did not answer |
 | `503` | No cluster connection, or the scheduler is not configured |
 
+## POST /api/pipelines/\{namespace\}/\{name\}/runs/\{run_id\}/approve
+
+Operation id `pipelines_run_approve`: in Python `client.call("pipelines_run_approve", …)`, on the command line `stardelt api pipelines_run_approve`.
+
+Publish a proposal's branch: starts a run of the pipeline's `<dag>__approve` DAG whose conf names the branch, so the pipeline's own principal does the Iceberg commit and its stale-`main` refusal still applies. The caller must be the owner group or an administrator (403), and must be a person: an agent principal is refused with 403. The pipeline must be `publish: wap` or `proposal` (409), the run must have finished, must have succeeded and must still hold its audit branch (409), and every `error`-severity quality check must have reported a pass (409, naming the checks: a declared check with no log line did not report and does not pass). Answers 201 with the new run, `queued`.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | Yes | Pipeline name |
+| `namespace` | path | string | Yes | The Pipeline's namespace (Nova's own) |
+| `run_id` | path | string | Yes | Airflow's run id |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `201` | The new run, queued |
+| `401` | No token to sign in with |
+| `403` | The caller is not the owner group, or is an agent principal |
+| `404` | No such pipeline for this caller, or no such run |
+| `409` | The pipeline publishes directly, the run has not finished, did not succeed or left no audit branch, a check failed or did not report, or the approve DAG is not loaded |
+| `502` | The scheduler or the cluster did not answer |
+| `503` | No cluster connection, or the scheduler is not configured |
+
 ## GET /api/pipelines/\{namespace\}/\{name\}/runs/\{run_id\}/checks
 
 Operation id `pipelines_run_checks`: in Python `client.call("pipelines_run_checks", …)`, on the command line `stardelt api pipelines_run_checks`.
@@ -115,6 +141,39 @@ The statements one run sent to the query engine, slowest first, read from the `p
 | `401` | No token to sign in with |
 | `404` | No such pipeline for this caller |
 | `503` | No cluster connection, or the state store is not configured |
+
+## POST /api/pipelines/\{namespace\}/\{name\}/runs/\{run_id\}/reject
+
+Operation id `pipelines_run_reject`: in Python `client.call("pipelines_run_reject", …)`, on the command line `stardelt api pipelines_run_reject`.
+
+Reject a proposal: starts a run of the pipeline's `<dag>__reject` DAG whose conf names the branch and the reviewer's reason, so the pipeline's own principal drops the audit branch now instead of at its expiry. The caller must be the owner group or an administrator (403), and must be a person: an agent principal is refused with 403. The pipeline must be `publish: wap` or `proposal` (409); the reason must be 1 to 1000 characters (400). The run must have finished and must still hold its audit branch (409). A failed quality check does not block a rejection. Answers 201 with the new run, `queued`.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | Yes | Pipeline name |
+| `namespace` | path | string | Yes | The Pipeline's namespace (Nova's own) |
+| `run_id` | path | string | Yes | Airflow's run id |
+
+**Request body**
+
+| Field | Type | Required | Default | Description | Constraints |
+| --- | --- | --- | --- | --- | --- |
+| `reason` | string | Yes |  | Why the change is refused: shown in the audit record and the run's note. |  |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `201` | The new run, queued |
+| `400` | The reason is empty or longer than 1000 characters |
+| `401` | No token to sign in with |
+| `403` | The caller is not the owner group, or is an agent principal |
+| `404` | No such pipeline for this caller, or no such run |
+| `409` | The pipeline publishes directly, the run has not finished or left no audit branch, or the reject DAG is not loaded |
+| `502` | The scheduler or the cluster did not answer |
+| `503` | No cluster connection, or the scheduler is not configured |
 
 ## POST /api/pipelines/\{namespace\}/\{name\}/runs/\{run_id\}/retry
 

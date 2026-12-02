@@ -75,7 +75,7 @@ Change a pipeline Nova created (`app.kubernetes.io/managed-by: stardelt-nova`) a
 | `provenance.repository` | string (nullable) | No |  | The bundle's repository as an `https://host/path` address, so a later stage can link the pull request that promotes a commit. Omitted when the bundle's checkout names none. |  |
 | `provenance.revision` | string (nullable) | No |  | The commit the bundle was read at: 7 to 64 hex digits, with `-dirty` appended when the working tree had uncommitted changes. Omitted when the bundle is not in a Git checkout. |  |
 | `provenance.target` | string | Yes |  | The target of the bundle: 1 to 32 lower-case letters, digits and dashes. |  |
-| `publish` | string | No |  |  | `direct`, `wap` |
+| `publish` | string | No |  |  | `direct`, `wap`, `proposal` |
 | `resourceVersion` | string (nullable) | No |  | The `resourceVersion` the caller read (`pipelines_spec`). When it is given and is not the stored one, somebody changed the pipeline in between: 409 `the pipeline changed while you edited it: reload`, and nothing is written. Omitted keeps the old behaviour (the update then only fails if the resource changes while the update itself runs). |  |
 | `schedule` | object | No |  | Omitted means no schedule: the pipeline then runs on demand only. |  |
 | `schedule.cron` | string | Yes |  |  |  |
