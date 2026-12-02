@@ -73,6 +73,7 @@ Write the stardelt kernelspec for VS Code.
 | --- | --- | --- |
 | `--host` | a value | Nova's address (default: STARDELT_NOVA_URL or the stored sign-in). |
 | `--spark-host` | a value | The Spark Connect host (default spark.\<Nova's domain\>). |
+| `--cluster` | a value | A group SparkCluster this kernel uses; the host becomes spark-\<cluster\>.\<Nova's domain\>. |
 
 ## `stardelt sql`
 
