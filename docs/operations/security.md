@@ -284,8 +284,9 @@ An assistant is treated as untrusted code acting for a trusted person:
 ## Your own model endpoint
 
 stardelt ships no model and runs no inference. A model is an external, OpenAI-compatible endpoint
-that an administrator connects with a [`ModelEndpoint`](../reference/resources/modelendpoint); Nova
-is the only component that calls it. The probe and Ask are its callers; both use only the endpoint's configured purpose.
+that an administrator connects with a [`ModelEndpoint`](../reference/resources/modelendpoint).
+The probe, Ask and Nova's model proxy are its callers; each uses only an endpoint whose purpose
+list names it.
 
 - **A prompt goes to the endpoint an administrator named, and nowhere else.** The resource carries
   the base URL and the model id. When a feature sends a prompt to an endpoint with
@@ -304,6 +305,13 @@ is the only component that calls it. The probe and Ask are its callers; both use
   with one tool definition, and the same asking for a JSON object. Its result is the endpoint's
   `status`: an endpoint that does not answer, cannot call a tool or cannot return JSON is marked
   unusable before a feature relies on it.
+- **The model proxy carries an agent's calls, on the person's token.** The agent harness points an
+  OpenAI client at `https://<your Nova>/api/models/<endpoint>/v1` with the signed-in person's own
+  Nova token as the API key. The endpoint must list the purpose `agents` (`403` otherwise) and its
+  last probe must have found it reachable (`503`); the person's or their group's model budget is
+  checked before the call (`429`), and every call is recorded as one `model_call` row with
+  `feature: agent`. What the model sees is the client's `messages`, `tools`, `tool_choice` and
+  `response_format`, unchanged. See [Models](../guides/models#what-is-not-here-yet) for the client setup.
 
 ## Known limits
 
