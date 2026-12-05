@@ -16,7 +16,7 @@ The operations Nova tags `public` under `/api/agent-calls`. Generated from `refe
 
 Operation id `agent_calls`: in Python `client.call("agent_calls", …)`, on the command line `stardelt api agent_calls`.
 
-The caller's own agent trail (, D6): every tool call through the hosted MCP endpoint made as this person, newest first — when, the client id (`azp`), the tool, its class (`read`, `metadata`, `data`, `destructive` or `execute`), what it touched (`target`), the status, the duration, a SHA-256 of the arguments (never the arguments themselves or a result), and — for the in-Nova Agent — the conversation and the model endpoint. Only the caller's own rows, whatever `sub` they ask for. `limit` is 1 to 500 (50 by default). Without a state store the answer is 503. Answers `Cache-Control: no-store`.
+The caller's own agent trail (, D6): every tool call through the hosted MCP endpoint made as this person, newest first — when, the client id (`azp`), the tool, its class (`read`, `metadata`, `data`, `destructive` or `execute`), what it touched (`target`), the status, the duration, a SHA-256 of the arguments (never the arguments themselves or a result), and — for the in-Nova Agent — the conversation, the model endpoint and the mode (`ask` or `agent`). Only the caller's own rows, whatever `sub` they ask for. `limit` is 1 to 500 (50 by default). Without a state store the answer is 503. Answers `Cache-Control: no-store`.
 
 **Parameters**
 

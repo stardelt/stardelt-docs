@@ -15,6 +15,7 @@ The customer's own OpenAI-compatible model endpoint: URL, model, key, where it r
 
 | Field | Type | Required | Default | Description | Constraints |
 | --- | --- | --- | --- | --- | --- |
+| `spec.agentWrites` | boolean | No | `false` | May this model act in Agent mode (propose changes the person approves)? Off by default; Ask always works. |  |
 | `spec.keyRef` | object (nullable) | No |  | The API key: a key of a `Connection` in the same namespace. Absent for a keyless in-cluster endpoint. |  |
 | `spec.keyRef.key` | string | Yes |  | The key inside that connection's synced Secret. | min 1, max 63; pattern `^[A-Za-z][A-Za-z0-9_]*$` |
 | `spec.keyRef.name` | string | Yes |  | Name of a `Connection` in the same namespace. | min 1, max 40; pattern `^[a-z0-9][a-z0-9-]*$` |
