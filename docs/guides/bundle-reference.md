@@ -265,9 +265,10 @@ tasks:
 
 ### A task that runs dbt
 
-A task may build a dbt project instead of running a statement or a notebook. The project travels in the dbt
-tool image, at `/opt/dbt/projects/<project>`; a bundle names it and nothing else — no `files:` entry, no
-version to pin.
+A task may build a dbt project instead of running a statement or a notebook. A bare `project` names a project
+that travels in the dbt tool image, at `/opt/dbt/projects/<project>`; the bundle names it and nothing else — no
+`files:` entry, no version to pin. A `project` written with a trailing slash (`<name>/`) names instead a
+top-level directory of the bundle, and the deploy packs, publishes and pins it.
 
 ```yaml
 name: shop-dbt
@@ -277,7 +278,8 @@ tasks:
     dbt: {project: shop, select: "tag:marts", threads: 4}
 ```
 
-- `project` is a directory name under `/opt/dbt/projects`: `^[a-z][a-z0-9-]{0,38}$`.
+- `project` is a directory name under `/opt/dbt/projects` (`^[a-z][a-z0-9-]{0,38}$`), or `<name>/` for a
+  top-level directory of the bundle (see below).
 - Exactly one of `select` (one selector) and `batches` (a list of 1 to 8 selectors, run in order as
   `build-1` … `build-N`) — `batches` is how a pipeline runs `tag:load` before `tag:marts`.
 - `threads` is a whole number from 1 to 16 (omitted: 4); `vars` is a mapping of string values, passed as
@@ -286,6 +288,28 @@ tasks:
   under tasks: with a name".
 - The pod holds no storage credential: the task mints a fresh engine token for the pipeline's principal on
   every run, so the warehouse sees the pipeline's own identity, not a platform key.
+
+#### A dbt project that ships in the bundle
+
+```yaml
+name: shop-dbt
+tasks:
+  - name: build
+    dbt: {project: shop/, select: "tag:marts"}
+```
+
+- `shop/` is a top-level directory of the bundle that holds `dbt_project.yml`. A deploy packs it into a
+  reproducible `shop.tar.gz`, publishes it as `<ownerGroup>/shop.tar.gz`, and writes `project: shop`,
+  `projectVersion` and `projectSha256` into the pipeline, so a run executes exactly the bytes that were
+  published.
+- Never write `projectVersion` or `projectSha256` yourself: both belong to the deploy, and `validate` refuses
+  them as unknown keys. Deploying bytes that did not change publishes nothing new.
+- The project is limited to 20 MiB compressed, 200 MiB uncompressed and 1000 files, and may not contain a
+  symbolic link.
+- When the project has `packages.yml` or `dependencies.yml`, vendor the packages it names in
+  `<name>/dbt_packages/`: the deploy has no network and cannot run `dbt deps`.
+- Keep `include:` scoped so it does not match the project directory, or the project's YAML files are read as
+  pipeline documents.
 
 ### A task that runs a declared Spark graph
 
