@@ -47,6 +47,7 @@ const sidebars: SidebarsConfig = {
     cat('Sign-in and access', ['operations/sign-in', 'operations/access']),
     cat('Keep it running', ['operations/backups', 'operations/checks', 'operations/monitoring', 'operations/troubleshooting']),
     'operations/security',
+    'operations/network',
     'operations/secret-stores',
   ],
   reference: [

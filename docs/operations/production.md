@@ -133,7 +133,7 @@ Read the [security model](./security), and its known limits in particular.
 - **Images:** mirror `ghcr.io/stardelt/*` into your own registry and pin digests.
 - **Secrets:** generated at install as Kubernetes Secrets, so encrypt etcd. OpenBao is optional and
   holds connection secrets. See [Rotating secrets](./security#rotating-secrets).
-- **Network:** add NetworkPolicies for your own cluster, because only some components have one.
+- **Network:** add NetworkPolicies for your own cluster, because only some components have one. See [Network boundaries](./network).
 
 ## What to watch
 
