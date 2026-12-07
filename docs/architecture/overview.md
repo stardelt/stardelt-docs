@@ -113,7 +113,7 @@ stardelt follows the **operator-per-service pattern**: each service is managed b
 
 ## Multi-tenancy
 
-One `PlatformInstance` per platform. Data domains and compute are segregated by `Catalog` and `SqlWarehouse` resources with owner groups; audit events carry the acting identity. No `NetworkPolicy` is installed yet: treat the namespace as flat.
+One `PlatformInstance` per platform. Data domains and compute are segregated by `Catalog` and `SqlWarehouse` resources with owner groups; audit events carry the acting identity. Some components carry a NetworkPolicy; [Network boundaries](../operations/network) lists them and how to add your own.
 
 ## Sovereignty
 

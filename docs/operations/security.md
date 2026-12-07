@@ -325,9 +325,7 @@ list names it.
   (stardelt/stardelt#50), and the operator path renders no policy bridge. When they arrive, they
   will apply in Trino only — a `%sql` query gets the filter or mask, a `spark` read does not, so
   a masked column stays readable there by anyone with the grant (stardelt/stardelt#84).
-- **Network isolation is partial.** NetworkPolicies protect Lakekeeper, OpenFGA, JupyterHub and
-  Superset's database on a `make` install. The rest of the namespace is flat, and the umbrella chart's
-  core renders none.
+- **Network isolation is partial.** Nova, Trino, Superset, Airflow and the databases have no NetworkPolicy; see [Network boundaries](./network).
 - **The operator has broad rights.** Treat access to its namespace like cluster administrator access.
 - **SeaweedFS sign-in stays off.** The pinned version must not use its own OIDC path (CVE-2026-77298,
   fixed in 4.40). stardelt uses static keys there. See
