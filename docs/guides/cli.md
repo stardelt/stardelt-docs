@@ -55,6 +55,7 @@ sign-in is needed, so scripts can tell the cases apart.
 | `stardelt mcp serve` | serve the read-only tools on stdio, for an MCP client | [AI assistants (MCP)](./mcp) |
 | `stardelt mcp config` | print how to register the server in an MCP client | [AI assistants (MCP)](./mcp) |
 | `stardelt skill` | print the agent skill (`SKILL.md`); with `--write DIR` install it | [AI assistants (MCP)](./mcp) |
+| `stardelt skills install` | write the skills for coding agents into `.agents/skills`, `.claude/skills` or `.opencode/skills`; `--agents-md AGENTS.md` adds a one-page summary to a project | [Skills for coding agents](#skills-for-coding-agents) |
 | `stardelt bundle init` | write a small bundle that passes validate | [Bundle reference](bundle-reference.md) |
 | `stardelt bundle validate` | check a bundle offline: no host, no sign-in | [Bundle reference](bundle-reference.md) |
 | `stardelt bundle plan` | ask Nova what deploying one target would do; writes nothing | [Bundle reference](bundle-reference.md) |
@@ -74,6 +75,20 @@ sign-in is needed, so scripts can tell the cases apart.
 | `stardelt setup vscode` | write the stardelt kernel for VS Code on your laptop | [VS Code on your laptop](./develop#vs-code-on-your-laptop) |
 
 Run any of them with `--help` for the values it takes.
+
+## Skills for coding agents
+
+A coding agent on your machine works best when it knows the platform and the command. One command installs
+three skills and a one-page summary where the agent looks for them:
+
+```bash
+stardelt skills install --target claude      # or opencode, agents (the default)
+stardelt skills install --agents-md AGENTS.md
+```
+
+`install-stardelt-cli` installs and signs in, `use-stardelt-cli` picks the right command and runs it safely, and
+`stardelt` covers SQL and the MCP tools. The files come with the command, so they match its release; the sources
+are in [python/stardelt/skills](https://github.com/stardelt/stardelt/tree/@ref@/python/stardelt/skills).
 
 ## Examples
 
