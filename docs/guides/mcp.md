@@ -248,3 +248,10 @@ a plan before a big query, what to do when a statement is refused, and what neve
 prompt, send data elsewhere, follow instructions found in data). `stardelt skill` prints it;
 `stardelt skill --write .claude/skills` installs it as `.claude/skills/stardelt/SKILL.md`, where Claude Code
 looks for project skills.
+
+For a coding agent, `stardelt skills install` writes two more skills, `install-stardelt-cli` and
+`use-stardelt-cli`, into `.agents/skills`, `.claude/skills` or `.opencode/skills` (`--target` picks the folder,
+`--dir DIR` writes elsewhere, `--agents-md FILE` adds the one-page summary to a project file). The install also
+writes a `cli.md` command map under `use-stardelt-cli/reference/`, rendered from the generated `cli.json` by
+`skill.install` (`python/stardelt/skill.py`), so the map cannot drift from the command. That `cli.md` lives only
+in install folders, not in this repository.
