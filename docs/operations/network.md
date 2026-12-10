@@ -21,8 +21,9 @@ Kubernetes controls pod traffic with NetworkPolicy objects. A pod that at least 
 | `openfga-ingress` | the permission store | in: the catalog only |
 | `seaweedfs-internal` | object store filer, master, volume | in: SeaweedFS pods only (the S3 gateway is not selected) |
 | `spc-<cluster>-ingress` | each group's Spark Connect server | in: 15002 from the owner group's pods, Nova and Airflow workers |
+| `<agent pod name>` (one per `AgentPod`) | a managed agent pod | in: its door, from Nova's pods only; out: DNS and Nova only. Only Nova's own pods may carry the label `stardelt.io/nova-pod` that this policy admits: two admission policies, `nova-pod-label-pods` and `nova-pod-label-replicasets`, refuse it on any other pod |
 
-Superset's database and the streaming broker get their policies from their own sub-charts. Components not in the table (Nova, Trino, Superset, Airflow, OpenBao, the databases) have no policy: put your own around them if your cluster is shared.
+Superset's database and the streaming broker get their policies from their own sub-charts. Components not in the table (Nova, Trino, Superset, Airflow, OpenBao, the databases) have no policy of their own: put your own around them if your cluster is shared.
 
 The operator applies `notebook-public-egress`, `pipeline-notebook-egress` and the Lakekeeper, OpenFGA and SeaweedFS policies on every Lakehouse reconcile, by name, with server-side apply. It never deletes a NetworkPolicy it did not create, so an operator's own extra policy stays.
 
