@@ -23,7 +23,7 @@ your data on them.
 | **Sign-in** | Your OIDC provider. Nova stores no passwords. | Nothing to migrate: [Identity](./identity). |
 | **Secrets** | Your secret store, through External Secrets. | Nothing to migrate: [Security](../operations/security). |
 | **Pipeline code** | Plain SQL and specs in your Git repository. | The SQL runs on any Trino or Spark: [Publish pipelines](../guides/publish-pipelines). |
-| **AI** | Your model, your endpoint, your token. Ask sends table documentation; query results and task logs only where an administrator allows it for that endpoint (`sendRows`, off by default). | Delete the `ModelEndpoint`: [Models](../guides/models), [ModelEndpoint](../reference/resources/modelendpoint). |
+| **AI** | Your model, your endpoint, your token. Ask sends table documentation; query results only where an administrator allows it for that endpoint (`sendRows`, off by default); pipeline task logs unless an administrator turns them off for that endpoint (`sendLogs`, on by default). | Delete the `ModelEndpoint`: [Models](../guides/models), [ModelEndpoint](../reference/resources/modelendpoint). |
 | **The platform** | Apache 2.0, signed images you can mirror or rebuild from source. | Fork it: [License policy](./licenses). |
 
 ## What holds today, and how you check it
@@ -58,7 +58,7 @@ These are not proven on a release yet. Do not rely on them today.
 - **Model calls.** Only to a `ModelEndpoint` an administrator configured, and only for the
   features that endpoint names. Ask sends table documentation (descriptions and column names)
   and query results only where an administrator sets `sendRows` on that endpoint: [Models](../guides/models).
-  The same switch covers pipeline task logs, which can print rows. An agent you run yourself
+  Pipeline task logs have their own switch, `sendLogs`, on by default so the Agent can say why a run failed; a task that prints rows puts them in its log, so turn `sendLogs` off on an endpoint that must never see any. An agent you run yourself
   (`stardelt agent`, or your managed agent pod) sends what its tools read, rows included, to the
   endpoint you pick; an administrator decides which endpoints may serve agents.
 - **Certificate issuance.** Your certificate authority or the bundled one.
