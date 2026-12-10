@@ -105,9 +105,8 @@ Empty, the list says `No questions yet.`
 ## What comes back
 
 When the chosen model can use tools (its probe says so), the Agent works in **agent mode**. It looks
-things up as you (the catalog, a table's documentation, read-only queries) and answers in words. In a
-development stage it may also write: a table's documentation, an eval question, or a notebook it wrote
-(`notebook_save`, 1 to 200 cells, a new version every time). In production it only reads. Under the
+things up as you (the catalog, a table's documentation, read-only queries) and answers in words. It
+only reads: every change it suggests comes as a plan for you to approve (below). Under the
 words, **Result** shows the last query's first 10 rows (**Show all** goes up to 50, and the count
 follows), and a closed **SQL** holds that statement with **Copy** and **Open in SQL editor**.
 **Sources** lists the tables it used. A muted row at the foot holds **Worked · &lt;n&gt; steps** (each tool
@@ -129,9 +128,15 @@ The answer is formatted: bold, lists, tables and code blocks show as such. HTML 
 text, a link is a link only when it starts with `https://`, `http://` or `/`, and an image is never loaded.
 Only its description shows.
 
-Ask the Agent to change data ("add 100 customers to bronze.shop.customers") and it looks up the table's columns, then **proposes** one statement: an `INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS`. Nothing runs. The answer carries a card headed `Not run — you decide`, with the statement, the Agent's reason, **Approve**, **Reject** and how many minutes are left.
+### Plans
 
-**Approve** runs the statement as you, exactly as the SQL editor would. The engine and the catalog decide whether you may write, and Nova adds no right. The card's header then says what happened: `Ran as you` with `Approved · <n> rows`, `Failed — the engine refused it` with the engine's own sentence, or `Rejected — nothing ran`. **Reject** runs nothing. A proposal lasts 15 minutes and can be decided once. Every decision is written to the audit log with the start of the statement, never a row it touched. This works the same way in every stage, production included.
+Ask the Agent to change something ("add 100 customers to bronze.shop.customers") and it proposes a **plan** of 1 to 5 steps. A step is one data change (`INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS`, with the table named in full as `catalog.schema.table`), one pipeline run, or — in a development stage only — a change to a table's documentation, an eval question or a notebook it wrote (a new version every time). Nothing runs. Each step was checked as you before you see it: a statement with `EXPLAIN` and your write access to its catalog, a run with your view of the pipeline.
+
+The answer carries a card headed `Not run — you decide`: it numbers the steps and shows each one's statement or arguments, the Agent's reason, **Approve**, **Reject** and the minutes left (15 at most; a plan is decided once).
+
+**Approve** runs the steps in order as you, exactly as the SQL editor and the Pipelines page would; Nova checks your access again before each step and adds no right. The first step that fails stops the plan: it shows `Failed: <sentence>`, the later ones `Not run`. A step that ran shows `Ran as you` with its row count, or `Started run …` linking to the run. **Reject** runs nothing. Approve and Reject work only in your own browser session, never through a token or another agent. Every decision is written to the audit log; each step that ran writes one entry with the plan's id.
+
+**Proposals** in the sidebar (under Agent) lists your plans of the last 7 days with how each ended, and a pending one can be approved there.
 
 Some models write the statement in their answer instead of proposing it. Then it appears under `Not run — review it, then run it yourself`, with **Copy** and **Open in SQL editor**, which fills the editor without running it.
 
@@ -189,9 +194,8 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 - **SQL mode** does not run the statement and does not read a row: the only statement Nova sends to
   the engine is the `EXPLAIN` of the model's statement.
 - It does not run a statement that changes data on its own. In agent mode it proposes one and you approve or reject it; otherwise it writes it for you to review and run.
-- **Agent mode** runs read-only SQL as you (`sql_read`), at most 200 rows per query, and it never
-  starts a pipeline: `pipeline_start` is not offered to it.
-- It never writes data itself. `sql_read` refuses a statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE`) before the check, and `EXPLAIN ANALYZE` with it. A data change runs only when you approve its proposal. The only other writes it may make are the documentation, eval and notebook writers above, and only in a development stage.
+- **Agent mode** runs read-only SQL as you (`sql_read`), at most 200 rows per query. It starts a pipeline or writes documentation, an eval or a notebook only as a step of a plan you approve.
+- It never writes data itself. `sql_read` refuses a statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE`) before the check, and `EXPLAIN ANALYZE` with it. A data change runs only when you approve its proposal. The documentation, eval and notebook writes are plan steps too, and only in a development stage.
 - It does not answer about a table you cannot see, and it reads only as you. It sees a row of a table
   only when the endpoint's administrator allowed `sendRows` (see **What the model sees of your data**
   above).
