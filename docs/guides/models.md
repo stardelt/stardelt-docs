@@ -101,8 +101,10 @@ CRD's validation rule). Say `on-premise` only when it is true: this field is sho
 whose prompts are sent.
 
 `spec.sendRows` is `false` unless you set it. While it is off, Nova's Agent sends the model no query
-result and no pipeline task log text: a question may carry the plan, the column names, the row count
-and how long a log is, not the values. An agent a person runs (`stardelt agent`, or their managed
+result: a question may carry the plan, the column names and the row count, not the values.
+`spec.sendLogs` is `true` unless you set it to `false`: the Agent then sends a failed task's log
+text, so it can say why a run failed. A task that prints rows puts them in its log; set
+`sendLogs: false` on an endpoint that must never see any, and the model gets the log's line count only. An agent a person runs (`stardelt agent`, or their managed
 agent pod) is different: it sends what its tools read, rows included, to the endpoint it uses, so
 give the `agents` purpose only to endpoints you trust with data.
 
