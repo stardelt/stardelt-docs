@@ -219,6 +219,61 @@ works in every secret mode, including `external`. An interactive notebook reads 
 the platform's own store, so in `external` mode it cannot read a connection: run the
 notebook as a scheduled task, as above.
 
+## Read a PostgreSQL database from SQL
+
+A group PostgreSQL connection can also be a read-only catalog of the engine, `src_<name>`
+(dashes become underscores). Members of the owner group, and that group's pipelines (they run
+as the group's principal), may read it; everyone else is refused. Nothing can write to it.
+The database sees one user, the connection's, for every reader.
+
+**Create it** — the flag is set when the connection is created, with the CLI (the interface
+has no switch yet):
+
+```bash
+stardelt api connections_create --body @- <<'JSON'
+{"name": "crm-db", "type": "postgresql", "scope": "group", "ownerGroup": "analytics",
+ "config": {"host": "crm.example.com", "port": "5432", "database": "crm"},
+ "secret": {"user": "reader", "password": "…"},
+ "readableAsCatalog": true}
+JSON
+```
+
+Give the connection a database user that may only read; reading from standard input keeps the
+password out of your shell history and out of a file.
+
+**Wait for the catalog** — the engine restarts to load it, which takes a few minutes; then
+`stardelt sql "SHOW SCHEMAS FROM src_crm_db"` lists the database's schemas.
+
+**Copy a table on a schedule** — a pipeline file with one `sql` task and the statement:
+
+```yaml
+name: crm-orders
+ownerGroup: analytics
+runAs: pipeline-analytics
+schedule: {cron: "0 3 * * *", timezone: Europe/Berlin}
+tasks:
+  - name: copy
+    sql: |
+      MERGE INTO bronze.crm.orders t
+      USING (SELECT * FROM src_crm_db.public.orders
+             WHERE updated_at > (SELECT coalesce(max(updated_at), TIMESTAMP '1970-01-01 00:00:00') FROM bronze.crm.orders)) s
+      ON t.order_id = s.order_id
+      WHEN MATCHED THEN UPDATE SET status = s.status, updated_at = s.updated_at
+      WHEN NOT MATCHED THEN INSERT (order_id, status, updated_at) VALUES (s.order_id, s.status, s.updated_at)
+```
+
+The target table must exist (create it once with `CREATE TABLE … AS SELECT … WITH NO DATA`
+or in an earlier task); the watermark is the newest `updated_at` already copied. See
+[Schedule SQL and notebooks](./schedule) and [Publish pipelines from Git](./publish-pipelines).
+
+**Change or remove it** — the flag cannot be edited: delete the connection and create it again
+(see "Rotate and delete" above). Deleting the connection removes the catalog at the engine's
+next restart.
+
+**Limits** — PostgreSQL only; read-only; one database per connection; the database sees the
+connection's user for every reader; only on installs where people sign in through the
+platform's identity provider.
+
 ## When it does not work
 
 | Message | Where | What it means | What to do |
@@ -241,7 +296,9 @@ notebook as a scheduled task, as above.
 - **SQL tasks and other task kinds.** No `sql` task names a connection (it runs inside the engine), and
   `python`, `dbt` and `quality` have no runtime; only a `notebook` task receives the variables.
 - **SQL.** No secret function in SQL: statements are logged.
+- **Other databases from SQL.** MySQL, SQL Server and Oracle connections cannot be read from SQL.
 - **Spark notebooks.** A Spark session receives no values; `stardelt.connection()` is for the Python
   kernel.
-- **Managed connections.** Connection tests, federated catalogs and a catalog-backed ingestion template
-  are not built.
+- **Managed connections.** Connection tests are not built; a managed connection cannot be read
+  from SQL (only a group PostgreSQL connection can, see [Read a PostgreSQL database from
+  SQL](#read-a-postgresql-database-from-sql)).

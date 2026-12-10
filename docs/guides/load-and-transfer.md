@@ -17,7 +17,9 @@ recorded as a job, so you can see afterwards what was loaded, how many rows it w
 succeeded.
 
 The page is for one-off loads. When the same file has to arrive again and again, put the load in a
-pipeline instead. The page ends with the whole path from a source to a dashboard.
+pipeline instead. The page ends with the whole path from a source to a dashboard. To copy a
+PostgreSQL database on a schedule instead of uploading files, see [Read a PostgreSQL database
+from SQL](connections.md#read-a-postgresql-database-from-sql).
 
 ## Load a file
 
