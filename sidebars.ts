@@ -39,7 +39,7 @@ const sidebars: SidebarsConfig = {
     'build',
     cat('Command line and Python', ['guides/cli', 'guides/python']),
     cat('AI agents', ['guides/mcp', 'guides/models', 'guides/agent-terminal', 'guides/evals', 'guides/service-principals']),
-    cat('Publish from Git', ['guides/publish-pipelines', 'guides/checked-publishing', 'guides/data-products', 'guides/dashboards', 'guides/spark-pipelines', 'guides/ci-deploys']),
+    cat('Publish from Git', ['guides/publish-pipelines', 'guides/dbt', 'guides/checked-publishing', 'guides/data-products', 'guides/dashboards', 'guides/spark-pipelines', 'guides/ci-deploys']),
   ],
   operate: [
     'operate',

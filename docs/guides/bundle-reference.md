@@ -302,6 +302,11 @@ tasks:
   reproducible `shop.tar.gz`, publishes it as `<ownerGroup>/shop.tar.gz`, and writes `project: shop`,
   `projectVersion` and `projectSha256` into the pipeline, so a run executes exactly the bytes that were
   published.
+- The project brings its own `profiles.yml`, which reads `DBT_TRINO_JWT`, `DBT_TRINO_HOST` and `DBT_TRINO_CA`
+  from the environment (the run sets them); `validate` refuses a project without it. See [Bring your dbt
+  project](dbt.md#the-profile).
+- A run downloads exactly the pinned version, checks its sha256 and unpacks it; an archive with another sha256,
+  a link or a path outside the project fails the task with one sentence.
 - Never write `projectVersion` or `projectSha256` yourself: both belong to the deploy, and `validate` refuses
   them as unknown keys. Deploying bytes that did not change publishes nothing new.
 - The project is limited to 20 MiB compressed, 200 MiB uncompressed and 1000 files, and may not contain a
