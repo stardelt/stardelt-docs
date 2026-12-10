@@ -97,6 +97,11 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `notebook_read` | What a published notebook computes: the type and source of every code and markdown cell, never an output, cut at 8 000 characters; takes `group`, `name` and optional `version` |
 | `notebook_save` | Publish a notebook of 1 to 200 cell sources as a new immutable version — only a member of the group, needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `group`, `name`, `cells` and `reason` |
 | `dashboards_list` | The dashboards one of your bundles imported: Superset's id, the title, the target, the commit and the export hash the import stamped; takes `bundle` and `ownerGroup` |
+| `dashboard_read` | One dashboard of a bundle you deployed, as the YAML Superset exported: the dashboard, its charts and its datasets; takes `id` (from `dashboards_list`), `bundle` and `ownerGroup` |
+| `compute_list` | The Spark clusters you may use: owner, size, runtime, the operator's phase and its message while a cluster has failed, and whether you may start or stop it; takes no arguments |
+| `volumes_list` | The volumes you may use: name, catalog, purpose (`data` or `libraries`) and your own verbs on each; it lists no files and no storage paths; takes no arguments |
+| `access_requests_list` | Your own requests for access to a catalog, newest first, at most 50: catalog, group, verbs, reason and whether the request is open or withdrawn; takes no arguments |
+| `destinations_list` | The notification destinations of your groups, newest first: owner group, name, kind and who may see it; the address itself is left out; takes no arguments |
 
 Every tool runs as you, with your own grants; all but the four write tools are read-only. An answer is cut at
 20 000 characters, and each call writes one `audit` line — who, which client, which tool, ok or error, how
