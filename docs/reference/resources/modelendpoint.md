@@ -15,15 +15,19 @@ The customer's own OpenAI-compatible model endpoint: URL, model, key, where it r
 
 | Field | Type | Required | Default | Description | Constraints |
 | --- | --- | --- | --- | --- | --- |
+| `spec.agentWrites` | boolean | No | `false` | May this model act in Agent mode (propose changes the person approves)? Off by default; Ask always works. |  |
 | `spec.keyRef` | object (nullable) | No |  | The API key: a key of a `Connection` in the same namespace. Absent for a keyless in-cluster endpoint. |  |
 | `spec.keyRef.key` | string | Yes |  | The key inside that connection's synced Secret. | min 1, max 63; pattern `^[A-Za-z][A-Za-z0-9_]*$` |
 | `spec.keyRef.name` | string | Yes |  | Name of a `Connection` in the same namespace. | min 1, max 40; pattern `^[a-z0-9][a-z0-9-]*$` |
 | `spec.location` | string | No | `on-premise` | Where a model endpoint runs: in the customer's network, or at a cloud provider (prompts leave the cluster). | `on-premise`, `cloud` |
+| `spec.maxToolCalls` | integer | No | `6` | At most this many tool calls per question in Ask and Agent mode, 1 to 20. Default 6. | min 1, max 20; format `uint32` |
 | `spec.model` | string | Yes |  | The model id the endpoint serves. | min 1, max 200 |
 | `spec.purposes` | array of string | No | `["ask","agents"]` |  | min 1, max 2 |
 | `spec.quota` | object (nullable) | No |  | Token limits; absent means no limit. |  |
 | `spec.quota.perGroupMonthlyTokens` | integer (nullable) | No |  |  | min 1, max 10000000000; format `int64` |
 | `spec.quota.perPersonDailyTokens` | integer (nullable) | No |  |  | min 1, max 1000000000; format `int64` |
+| `spec.sendAggregates` | boolean | No | `false` | May a query result of exactly one row and one column (a count, a sum, a maximum) be sent to this model when sendRows is off? Off by default: a single number can still be sensitive (stardelt/stardelt#3112). |  |
+| `spec.sendLogs` | boolean | No | `true` | May the log text of pipeline tasks be sent to this model? On by default: the Agent needs a failed run's log to say why it failed (stardelt/stardelt#3100). A task that prints rows puts them in its log; turn this off for a model that must never see any. |  |
 | `spec.sendRows` | boolean | No | `false` | May query results (rows) be sent to this model? Off by default. |  |
 | `spec.url` | string | Yes |  | The OpenAI-compatible base URL, for example `https://llm.internal.example/v1`. | min 8, max 512; pattern `^https?://` |
 

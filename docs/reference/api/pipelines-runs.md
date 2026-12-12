@@ -179,7 +179,7 @@ Reject a proposal: starts a run of the pipeline's `<dag>__reject` DAG whose conf
 
 Operation id `pipelines_run_retry`: in Python `client.call("pipelines_run_retry", …)`, on the command line `stardelt api pipelines_run_retry`.
 
-Retry the failed tasks of a run, **in the same run**: the run keeps its id, date and parameters, and the tasks that already succeeded are not repeated (Airflow's run-scoped clear). A viewer (`spec.viewers`) may retry, as it may run and stop. A paused pipeline, a run that is not `failed`, and a run with no failed tasks are refused with 409. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and nothing is cleared. Answers the fresh `RunView` and `Cache-Control: no-store`. Every attempt is audited, including a refusal.
+Retry the failed tasks of a run, **in the same run**: the run keeps its id, date and parameters, and the tasks that already succeeded are not repeated (Airflow's run-scoped clear). A viewer (`spec.viewers`) may retry, as it may run and stop. A paused pipeline, a run that is not `failed`, and a run with no failed tasks are refused with 409. The 409 for no failed tasks is answered only when the run is still failed after the clear; a clear that restarted the run answers the fresh `RunView`. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and nothing is cleared. Answers the fresh `RunView` and `Cache-Control: no-store`. Every attempt is audited, including a refusal. A shared sign-in (the public demo) may stop or retry only runs of its own group's pipelines; a pipeline it only views answers 403.
 
 **Parameters**
 
@@ -195,6 +195,7 @@ Retry the failed tasks of a run, **in the same run**: the run keeps its id, date
 | --- | --- |
 | `200` | The run, with its failed tasks cleared for another attempt |
 | `401` | No token to sign in with |
+| `403` | A shared sign-in stops or retries a run of a pipeline it only views |
 | `404` | No such pipeline for this caller, or no such run |
 | `409` | The run is not failed, the pipeline is paused, or there is nothing to retry |
 | `502` | The scheduler or the cluster did not answer |
@@ -204,7 +205,7 @@ Retry the failed tasks of a run, **in the same run**: the run keeps its id, date
 
 Operation id `pipelines_run_stop`: in Python `client.call("pipelines_run_stop", …)`, on the command line `stardelt api pipelines_run_stop`.
 
-Stop a run: mark it failed. A viewer (`spec.viewers`) may stop a run, as it may start one. This is **not a cancel** — work already in flight can finish and commit its side effects, so the answer promises only that the run is marked failed. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and is never patched. A run that is not `queued` or `running` answers 409 and is not patched. Answers the fresh `RunView` and `Cache-Control: no-store`. The attempt is audited, including a refusal.
+Stop a run: mark it failed. A viewer (`spec.viewers`) may stop a run, as it may start one. This is **not a cancel** — work already in flight can finish and commit its side effects, so the answer promises only that the run is marked failed. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and is never patched. A run that is not `queued` or `running` answers 409 and is not patched. Answers the fresh `RunView` and `Cache-Control: no-store`. The attempt is audited, including a refusal. A shared sign-in (the public demo) may stop or retry only runs of its own group's pipelines; a pipeline it only views answers 403.
 
 **Parameters**
 
@@ -220,6 +221,7 @@ Stop a run: mark it failed. A viewer (`spec.viewers`) may stop a run, as it may 
 | --- | --- |
 | `200` | The run, now failed |
 | `401` | No token to sign in with |
+| `403` | A shared sign-in stops or retries a run of a pipeline it only views |
 | `404` | No such pipeline for this caller, or no such run |
 | `409` | The run is not active |
 | `502` | The scheduler or the cluster did not answer |

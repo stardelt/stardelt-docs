@@ -2,12 +2,12 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Nova API",
-    "description": "The stardelt Nova gateway: catalog browse, queries and jobs over one identity. In `dev` mode (the default) every route answers without sign-in; in `oidc` mode every described route below requires a session or bearer token except this document itself. Only routes tagged `public` are promised stable. Every non-2xx answer is `{\"error\": \"<one sentence>\"}` (`ErrorResponse`), unless the operation documents another body: `POST /api/migrations/apply` answers 409 with `ApplyAnswer` and the refused migration file. A missing or invalid credential is 401 with an `ErrorResponse` on every operation the global `security` covers; the three routes that answer without a credential (the document itself, health and the sign-in config) carry an empty `security`.",
+    "description": "The stardelt Nova gateway: catalog browse, queries and jobs over one identity. In `dev` mode (the default) every route answers without sign-in; in `oidc` mode every described route below requires a session or bearer token except this document itself. Only routes tagged `public` are promised stable. Every non-2xx answer is `{\"error\": \"<one sentence>\"}` (`ErrorResponse`), unless the operation documents another body: `POST /api/migrations/apply` answers 409 with `ApplyAnswer` and the refused migration file. A missing or invalid credential is 401 with an `ErrorResponse` on every operation the global `security` covers; the five routes that answer without a credential (the document itself, health, the sign-in config, and the two presigned-link routes, whose HMAC token is the authorization) carry an empty `security`.",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "version": "0.0.4"
+    "version": "0.0.5"
   },
   "servers": [
     {
@@ -689,7 +689,7 @@
         "tags": [
           "internal"
         ],
-        "description": "The last calls of the hosted MCP endpoint (`/mcp`), newest first: when, the signed-in subject, the client id (`azp`), the tool, the status, the duration and a SHA-256 of the arguments — never the arguments themselves, and never a result. `limit` is 1 to 500 (50 by default); `sub` and `tool` narrow by exact match. Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. Without a state store the answer is 503. Answers `Cache-Control: no-store`.",
+        "description": "The last calls of the hosted MCP endpoint (`/mcp`), newest first: when, the signed-in subject, the client id (`azp`), the tool, its class, what it touched, the status, the duration and a SHA-256 of the arguments — never the arguments themselves, and never a result. The in-Nova Agent's calls also name the conversation, the model endpoint and the mode (`ask` or `agent`). `limit` is 1 to 500 (50 by default); `sub` and `tool` narrow by exact match. Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. Without a state store the answer is 503. Answers `Cache-Control: no-store`.",
         "operationId": "admin_mcp_audit",
         "parameters": [
           {
@@ -1026,7 +1026,7 @@
         "tags": [
           "public"
         ],
-        "description": "The caller's own agent trail (nova#2471, D6): every tool call through the hosted MCP endpoint made as this person, newest first — when, the client id (`azp`), the tool, its class (`read`, `metadata`, `data`, `destructive` or `execute`), what it touched (`target`), the status, the duration, a SHA-256 of the arguments (never the arguments themselves or a result), and — for the in-Nova Agent — the conversation and the model endpoint. Only the caller's own rows, whatever `sub` they ask for. `limit` is 1 to 500 (50 by default). Without a state store the answer is 503. Answers `Cache-Control: no-store`.",
+        "description": "The caller's own agent trail (nova#2471, D6): every tool call through the hosted MCP endpoint made as this person, newest first — when, the client id (`azp`), the tool, its class (`read`, `metadata`, `data`, `destructive` or `execute`), what it touched (`target`), the status, the duration, a SHA-256 of the arguments (never the arguments themselves or a result), and — for the in-Nova Agent — the conversation, the model endpoint and the mode (`ask` or `agent`). Only the caller's own rows, whatever `sub` they ask for. `limit` is 1 to 500 (50 by default). Without a state store the answer is 503. Answers `Cache-Control: no-store`.",
         "operationId": "agent_calls",
         "parameters": [
           {
@@ -1156,8 +1156,28 @@
               }
             }
           },
+          "403": {
+            "description": "The caller is not in a team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "The pod changed while it was created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "20 managed agent pods are already active",
             "content": {
               "application/json": {
                 "schema": {
@@ -1241,7 +1261,7 @@
           "internal"
         ],
         "summary": "`POST /api/agent-pods/{name}/ask`: ask the caller's own managed pod and stream its steps.",
-        "description": "Ask the caller's own managed agent pod and pass the harness's `text/event-stream` through unchanged: one `step` event per tool call, then one `answer` event with `{\"text\": \"...\"}`, or one `error` event with `{\"error\": \"...\", \"status\": <code>}`. The body is the question and the conversation so far, as `/api/ask` takes them; the model endpoint is the pod's own. A name that is not the caller's answers `404`; a pod that is not `Running` answers `409`; a door that cannot be reached answers `503`. `status.lastUsedAt` is written before the stream starts, so the idle stop does not cut a long answer.",
+        "description": "Ask the caller's own managed agent pod and relay its harness's `text/event-stream`: one `step` event per tool call as it returns, then — in Agent mode only — one `pending` event with the checked plan (`PendingAction`), then one `answer` event with `{\"text\": \"...\"}`, or one `error` event with `{\"error\": \"...\", \"status\": <code>}`. Any other event from the pod is dropped; only Nova writes `pending`. A `proposal` event from the harness in `ask` mode becomes `event: error` with `{\"error\":\"the pod proposed a change in Ask mode; switch to Agent to let it\",\"status\":409}`; in `agent` mode it is checked as the caller and becomes `event: pending`, or `event: error` with `status: 422` when it is not plannable. The body is the question, the conversation so far, and the mode (`ask` by default, or `agent`), as `/api/ask` takes them; the model endpoint is the pod's own. The request carries the pod's own door credential (`Authorization: Bearer`), written on the `AgentPod` when Nova created it. A name that is not the caller's answers `404`; a pod that is not `Running` answers `409`; a pod without a door credential answers `503`; a door that cannot be reached answers `503` with a generic sentence, the detail going to the log; a door that says another question is already running answers `429`. The request carries a five-minute deadline that covers the body read, so an answer that stops mid-stream ends instead of holding the connection for ever. `status.lastUsedAt` is written before the stream starts and refreshed while it runs, so the idle stop does not cut a long answer.",
         "operationId": "agent_pods_ask",
         "parameters": [
           {
@@ -1307,6 +1327,16 @@
           },
           "409": {
             "description": "The pod is not running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Another question is already running in the pod",
             "content": {
               "application/json": {
                 "schema": {
@@ -1531,7 +1561,7 @@
           "public"
         ],
         "summary": "`POST /api/ask` — a question in, checked SQL out.",
-        "description": "A question in words, one Trino statement out. A follow-up may name the answered turn it refines in `previous` — that turn's question, statement and tables — so a second message like \"only org domains\" changes the first statement instead of starting over: the previous turn's tables are tried first and each is re-read as the caller, which drops the ones the caller may not read. In agent mode, `thread` (at most 10 turns, each its question and the answer in words) is the conversation so far and is sent to the model as earlier messages; with a `thread`, `previous` is not used in agent mode. Nova searches as the caller for at most five tables — a table the question names in full (`catalog.namespace.table`) first, then, in every catalog the caller may browse (bronze, silver, gold, then the rest alphabetically, at most ten; the one `catalog` names, when given), the tables whose name contains every word of the question, or, when none does, the tables sharing the most words with it — sends the question and **the documentation of those tables** — description, tags, owner, domain, column names and their descriptions, and the tables' metric definitions (name, description, expression, time column, dimensions) — **and up to five of their verified queries** (question and statement only, never the expected rows) to one `ModelEndpoint` whose purpose list contains `ask` and whose probe found it reachable with JSON output, and answers the statement the model writes. `endpoint` names the one that answers; absent or `auto` is auto mode, which asks the ready endpoint whose eval runs on this catalog passed most often in the last 30 days (three runs at least; ties and endpoints with fewer runs in name order) and, when it fails with no answer, an upstream 5xx or 429, or an answer that is not the JSON shape, once more to the next one — at most two endpoints per question, and a named endpoint never falls back. `tried` names the endpoints asked, in order. `mode` is `agent` or `sql`; absent is `agent` when the endpoint that answers can use tools (its probe found tool calling, and Nova's MCP endpoint is on) and `sql` otherwise. In agent mode the model works with the platform's **read-only** MCP tools as the caller, holding the `stardelt:read` scope only: at most 8 model calls and 6 tool calls per question, every tool result cut at 8 000 characters, and the endpoint's `sendRows` decides whether a `sql_read` or `pipeline_task_log` result reaches the model whole or without its rows and log text. The answer then carries `text` (the answer in words) and `steps` (the tool calls, with at most 50 rows of a `sql_read` for the panel); `sql` is the last statement it ran, and nothing is `EXPLAIN`-checked because the tools themselves are read-only. It may also call `propose_data_change`, in every stage: one `INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS`, which runs nothing — the statement is `EXPLAIN`-checked as the caller, stored for 15 minutes and answered as `pendingAction` (`id`, `statement`, `reason`, `expiresAt`), for that person to approve or reject with `/api/ask/actions/{id}/approve` and `/api/ask/actions/{id}/reject`; the turn then ends. An explicit `agent` on a model that cannot use tools is a `400`; so is an explicit `agent` while Nova's MCP endpoint is off; the answer names `mcpEnabled`. In `sql` mode the model receives table documentation only, never a row or a query result. In agent mode a `sql_read` result reaches the model with its rows, and a `pipeline_task_log` result with its text, only when an administrator set `sendRows` on that endpoint (off by default); otherwise the model gets the columns and the row count, or the log's line count. The endpoint's URL and key are never sent. The statement is **checked with `EXPLAIN` as the caller and is not run**: `explain` is `passed` or `failed`, and a failed check keeps the SQL in the answer with the engine's sentence in `error` (one correction is asked of the model first). No matching table is a `200` with `sql: null` and a sentence saying so; a model endpoint that is refused, unreachable or does not answer in the JSON shape is a `502`. A spent budget is the `429` the model budget answers (see `/api/admin/model-usage`). Every answer carries `Cache-Control: no-store`.",
+        "description": "A question in words, one Trino statement out. A follow-up may name the answered turn it refines in `previous` — that turn's question, statement and tables — so a second message like \"only org domains\" changes the first statement instead of starting over: the previous turn's tables are tried first and each is re-read as the caller, which drops the ones the caller may not read. In `ask` and `agent` mode, `thread` (at most 10 turns, each its question and the answer in words) is the conversation so far and is sent to the model as earlier messages; with a `thread`, `previous` is not used in either tool mode. Nova searches as the caller for at most five tables — a table the question names in full (`catalog.namespace.table`) first, then, in every catalog the caller may browse (bronze, silver, gold, then the rest alphabetically, at most ten; the one `catalog` names, when given), the tables whose name contains every word of the question, or, when none does, the tables sharing the most words with it — sends the question and **the documentation of those tables** — description, tags, owner, domain, column names and their descriptions, and the tables' metric definitions (name, description, expression, time column, dimensions) — **and up to five of their verified queries** (question and statement only, never the expected rows) to one `ModelEndpoint` whose purpose list contains `ask` and whose probe found it reachable with JSON output, and answers the statement the model writes. `endpoint` names the one that answers; absent or `auto` is auto mode, which asks the ready endpoint whose eval runs on this catalog passed most often in the last 30 days (three runs at least; ties and endpoints with fewer runs in name order) and, when it fails with no answer, an upstream 5xx or 429, or an answer that is not the JSON shape, once more to the next one — at most two endpoints per question, and a named endpoint never falls back. `tried` names the endpoints asked, in order. `mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint that answers can use tools (its probe found tool calling, and Nova's MCP endpoint is on) and `sql` otherwise. In `ask` mode the model gets the read-only tools and the `stardelt:read` scope only, and it cannot propose a change. In `agent` mode it may also propose a plan (`propose_actions`: 1 to 5 SQL data changes and `pipeline_start` runs) whose steps may also write documentation, evals and notebooks outside production. In both tool modes, at most 8 model calls and 6 tool calls per question, every tool result cut at 8 000 characters, and the endpoint's `sendRows` decides whether a `sql_read` result reaches the model whole or without its rows, while the endpoint's `sendLogs` decides whether a `pipeline_task_log` result reaches the model whole or without its log text. The answer then carries `text` (the answer in words) and `steps` (the tool calls, with at most 50 rows of a `sql_read` for the panel); `sql` is the last statement it ran, and nothing is `EXPLAIN`-checked because the tools themselves are read-only. The proposal is available in `agent` mode, in every stage: a plan of 1 to 5 steps (each an `INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS` SQL change, or a `pipeline_start` run), which runs nothing — every step is checked as the caller before it is stored (SQL through `EXPLAIN` and the catalog write check, a pipeline through the caller's pipeline view), stored for 15 minutes and answered as `pendingAction` (`id`, `statement` filled for a one-step SQL plan, `steps`, `reason`, `expiresAt`), for that person to approve or reject once in their own browser session with `/api/ask/actions/{id}/approve` and `/api/ask/actions/{id}/reject`; the turn then ends. Approval runs the steps in order as the caller and stops at the first failure. An explicit `ask` or `agent` on a model that cannot use tools is a `400`; so is an explicit `ask` or `agent` while Nova's MCP endpoint is off; the answer names `mcpEnabled`. In `sql` mode the model receives table documentation only, never a row or a query result. In `ask` and `agent` mode a `sql_read` result reaches the model with its rows only when an administrator set `sendRows` on that endpoint (off by default), and a `pipeline_task_log` result with its text only when `sendLogs` is on for that endpoint (on by default); otherwise the model gets the columns and the row count, or the log's line count. An eval's expected answer never reaches the model, and a verified query's expected rows only when `sendRows` is on. With `sendAggregates` on, a `sql_read` result of one row and one column reaches the model whole even when `sendRows` is off. The endpoint's URL and key are never sent. The statement is **checked with `EXPLAIN` as the caller and is not run**: `explain` is `passed` or `failed`, and a failed check keeps the SQL in the answer with the engine's sentence in `error` (one correction is asked of the model first). No matching table is a `200` with `sql: null` and a sentence saying so; a model endpoint that is refused, unreachable or does not answer in the JSON shape is a `502`. A spent budget is the `429` the model budget answers (see `/api/admin/model-usage`). Every answer carries `Cache-Control: no-store`.",
         "operationId": "ask_answer",
         "parameters": [
           {
@@ -1566,7 +1596,7 @@
             }
           },
           "400": {
-            "description": "The question is empty or longer than 2000 characters, the previous turn's question, statement or table list breaks its limit, `endpoint` names a `ModelEndpoint` that cannot answer Ask now, `mode` is neither `agent` nor `sql`, or `mode` is `agent` and Nova's MCP endpoint is off, or the model cannot use tools",
+            "description": "The question is empty or longer than 2000 characters, the previous turn's question, statement or table list breaks its limit, `endpoint` names a `ModelEndpoint` that cannot answer Ask now, `mode` is neither `ask`, `agent` nor `sql`, or `mode` is `ask` or `agent` and Nova's MCP endpoint is off, or the model cannot use tools",
             "content": {
               "application/json": {
                 "schema": {
@@ -1618,13 +1648,55 @@
         }
       }
     },
+    "/api/ask/actions": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/ask/actions` (#123): the caller's own plans of the last 7 days, newest first.",
+        "description": "The caller's own Agent plans of the last 7 days, newest first, at most 50: each plan's steps and reason, its status (`pending`, `expired`, `approved`, `rejected` or `failed`), the decision's result and when it was proposed. Only the caller's rows, never another person's. A pending plan is decided with `/api/ask/actions/{id}/approve` or `/reject` in the person's own browser session. Without a state store the answer is 503. Answers `Cache-Control: no-store`.",
+        "operationId": "ask_actions_list",
+        "responses": {
+          "200": {
+            "description": "The caller's plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPlans"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The state store is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ask/actions/{id}/approve": {
       "post": {
         "tags": [
           "public"
         ],
-        "summary": "`POST /api/ask/actions/{id}/approve` (D4): run the proposal's statement as the caller,\nstore how it ended, and answer `{status, result}`.",
-        "description": "Approve one data change the Agent proposed: the statement runs **as the caller**, exactly as the person's own SQL editor would, and the engine and the catalog decide whether they may write. Nova adds no right. A proposal that another person made, or that does not exist, is a `404`; one older than 15 minutes is a `410`; one already decided is a `409`. The answer's `status` is `approved` with the engine's result, or `failed` with the engine's sentence — a refusal is a `200`, because the decision itself was taken. The decision is recorded on the audit target.",
+        "summary": "`POST /api/ask/actions/{id}/approve` (D4): run the plan's steps in order as the caller,\nstop at the first failure, store how it ended, and answer `{status, result}`.",
+        "description": "Approve one plan the Agent proposed: the steps run in order **as the caller** — SQL exactly as the person's own SQL editor would, `pipeline_start` as the Pipelines page starts it — and the engine, the catalog and the pipeline view decide whether they may. Nova adds no right. Approve only in your own browser session: a bearer token or an agent call is a `403`. A proposal that another person made, or that does not exist, is a `404`; one older than 15 minutes is a `410`; one already decided is a `409`. The answer's `status` is `approved` with `{\"steps\": [{\"status\": \"ran\", …}]}`, or `failed` with the failing step's sentence and the later steps as `not_run` — a refusal is a `200`, because the decision itself was taken. Every step that ran writes one `mcp_call` row with `mode: agent` and the approval id. The decision is recorded on the audit target.",
         "operationId": "ask_action_approve",
         "parameters": [
           {
@@ -1650,6 +1722,16 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not your own browser session",
             "content": {
               "application/json": {
                 "schema": {
@@ -1707,7 +1789,7 @@
           "public"
         ],
         "summary": "`POST /api/ask/actions/{id}/reject` (D4): store `rejected`; nothing runs.",
-        "description": "Reject one data change the Agent proposed: nothing runs, and the row is stored as `rejected`. A proposal that another person made, or that does not exist, is a `404`; one older than 15 minutes is a `410`; one already decided is a `409`. The decision is recorded on the audit target.",
+        "description": "Reject one plan the Agent proposed: nothing runs, and the row is stored as `rejected`. Reject only in your own browser session: a bearer token or an agent call is a `403`. A proposal that another person made, or that does not exist, is a `404`; one older than 15 minutes is a `410`; one already decided is a `409`. The decision is recorded on the audit target.",
         "operationId": "ask_action_reject",
         "parameters": [
           {
@@ -1733,6 +1815,16 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not your own browser session",
             "content": {
               "application/json": {
                 "schema": {
@@ -2635,7 +2727,7 @@
             }
           },
           "403": {
-            "description": "The caller may not browse that catalog, or only a member of the owner group or an administrator may write an eval",
+            "description": "The caller may not browse that catalog, or only a member of the owner group or an administrator may write an eval, and only in a catalog the caller may write",
             "content": {
               "application/json": {
                 "schema": {
@@ -3210,13 +3302,13 @@
         "tags": [
           "public"
         ],
-        "description": "Find tables in one catalog. `q` is one or more words; a table matches when its `namespace.table` contains every word, in any case, or when one of its documented fields (the description, a tag, the owner, the domain) contains every word — a table found both ways appears once. `tag`, `owner` and `domain` narrow the answer to documented tables: a table without a documentation row has no tag, owner or domain, so it is not shown. Those three filters need the state store and answer 503 without it. The catalog's namespaces and tables are listed the way `namespaces_list` and `tables_list` list them, so the answer shows only what the caller may browse; only single-level namespaces are searched. `?catalog=` picks the catalog; omitted, the default one is used. At most 100 namespaces are read per request: `truncated` says when the answer is a prefix.",
+        "description": "Find tables in one catalog. `q` is one or more words, and may be left out when `tag`, `owner` or `domain` is given (then every documented table that passes the filters matches); a table matches when its `namespace.table` contains every word, in any case, or when one of its documented fields (the description, a tag, the owner, the domain) contains every word — a table found both ways appears once. `tag`, `owner` and `domain` narrow the answer to documented tables: a table without a documentation row has no tag, owner or domain, so it is not shown. Those three filters need the state store and answer 503 without it. The catalog's namespaces and tables are listed the way `namespaces_list` and `tables_list` list them, so the answer shows only what the caller may browse; only single-level namespaces are searched. `?catalog=` picks the catalog; omitted, the default one is used. At most 100 namespaces are read per request: `truncated` says when the answer is a prefix.",
         "operationId": "catalog_search",
         "parameters": [
           {
             "name": "q",
             "in": "query",
-            "description": "Words to look for in `namespace.table`, separated by spaces; every word must be there. 1 to 100 characters.",
+            "description": "Words to look for in `namespace.table`, separated by spaces; every word must be there. 1 to 100 characters. May be left out when `tag`, `owner` or `domain` is given.",
             "required": false,
             "schema": {
               "type": "string"
@@ -3281,7 +3373,7 @@
             }
           },
           "400": {
-            "description": "`q` is missing or longer than 100 characters, a filter is blank or longer than 64 characters, or the catalog name is invalid",
+            "description": "`q` is missing with no filter, or longer than 100 characters, a filter is blank or longer than 64 characters, or the catalog name is invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -3665,7 +3757,7 @@
         "tags": [
           "public"
         ],
-        "description": "Set or remove a table's description, tags, owner, domain and guide in one Lakekeeper commit. `?catalog=` picks the catalog. Every key is optional: absent changes nothing, `null` (or an empty tag list, or a blank description or guide) removes the property, and a write with nothing to change sends no commit. Description at most 4,000 characters; guide at most 16,000 characters and keeps its line breaks; at most 20 unique tags `^[a-z0-9][a-z0-9_-]{0,31}$`; owner a group name; domain `^[a-z0-9][a-z0-9_-]{0,39}$`. `lifecycle` is `draft`, `published` or `deprecated`; `replacedBy` is `catalog.schema.table` and only on a deprecated table. Publishing needs an owner, a description and a domain, and is refused with 409 while one of the table's verified queries failed its last check; a table with no verified query can publish. The check is only made when the lifecycle enters `published`, so a published table can still be edited. An ownerless table may be edited by anybody, but the request must then set `owner` to one of the caller's own groups. **The interim rule is enforced by Nova; the catalog does not enforce it yet** — anyone who reaches Lakekeeper or Trino directly can still change these properties. Edits of one table are serialised by Nova and a contended commit is retried; a catalog that stays busy answers 502 `the catalog is busy, try again`.",
+        "description": "Set or remove a table's description, tags, owner, domain and guide in one Lakekeeper commit. `?catalog=` picks the catalog. Every key is optional: absent changes nothing, `null` (or an empty tag list, or a blank description or guide) removes the property, and a write with nothing to change sends no commit. Description at most 4,000 characters; guide at most 16,000 characters and keeps its line breaks; at most 20 unique tags `^[a-z0-9][a-z0-9_-]{0,31}$`; owner a group name; domain `^[a-z0-9][a-z0-9_-]{0,39}$`. `lifecycle` is `draft`, `published` or `deprecated`; `replacedBy` is `catalog.schema.table` and only on a deprecated table. Publishing needs an owner, a description and a domain, and is refused with 409 while one of the table's verified queries failed its last check; a table with no verified query can publish. The check is only made when the lifecycle enters `published`, so a published table can still be edited. Only a caller who may write the catalog (one of their groups holds `write`, `create` or `manage` on it, or an administrator) may change a table's metadata; reading the table is not enough. An ownerless table must then be claimed: the request sets `owner` to one of the caller's own groups. A non-administrator may set `owner` only to one of their own groups and may not remove it; an administrator may set any group or `null`. **The interim rule is enforced by Nova; the catalog does not enforce it yet** — anyone who reaches Lakekeeper or Trino directly can still change these properties. Edits of one table are serialised by Nova and a contended commit is retried; a catalog that stays busy answers 502 `the catalog is busy, try again`.",
         "operationId": "table_documentation_update",
         "parameters": [
           {
@@ -3718,7 +3810,7 @@
             }
           },
           "400": {
-            "description": "The body is invalid, the catalog name is invalid, or the table has no owner and this request does not claim it",
+            "description": "The body is invalid, the catalog name is invalid, the table has no owner and this request does not claim it, or the owner named is not one of the caller's groups",
             "content": {
               "application/json": {
                 "schema": {
@@ -3785,7 +3877,7 @@
         "tags": [
           "public"
         ],
-        "description": "Whether this table's data is as fresh as its owner promised. The promise is the Iceberg table property `stardelt.freshness`, a JSON object `{\"by\":\"07:00\",\"timezone\":\"Europe/Berlin\",\"graceMinutes\":60,\"setAt\":\"2026-11-25T06:00:00Z\"}`: a wall-clock deadline in an IANA zone, a grace period of 0 to 1440 minutes (default 60) and the moment the promise was set. `?catalog=` picks the catalog. `status` is `grey` when the table has no promise (or one that does not parse — never an error), `green` when the newest commit (else `setAt`) is at or after the most recent deadline, `amber` while `now` is still inside the grace after that deadline, and `red` once the grace has passed. `lastWrite` is the newest commit's time and `dueAt`/`nextDueAt` the most recent and the next deadline. A wall clock the zone skips at a DST jump is not a deadline. The interim rule is enforced by Nova: `canEdit` says whether this caller may set the promise. `checks` names the verified queries whose last check failed (`null` when no state store is configured). `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.",
+        "description": "Whether this table's data is as fresh as its owner promised. The promise is the Iceberg table property `stardelt.freshness`, a JSON object `{\"by\":\"07:00\",\"timezone\":\"Europe/Berlin\",\"graceMinutes\":60,\"setAt\":\"2026-11-25T06:00:00Z\"}`: a wall-clock deadline in an IANA zone, a grace period of 0 to 1440 minutes (default 60) and the moment the promise was set. `?catalog=` picks the catalog. `status` is `grey` when the table has no promise (or one that does not parse — never an error), `green` when the newest commit (else `setAt`) is at or after the most recent deadline, `amber` while `now` is still inside the grace after that deadline, and `red` once the grace has passed. `lastWrite` is the newest commit's time and `dueAt`/`nextDueAt` the most recent and the next deadline. A wall clock the zone skips at a DST jump is not a deadline. The interim rule is enforced by Nova: `canEdit` says whether this caller may set the promise, which needs write access to the catalog. `checks` names the verified queries whose last check failed (`null` when no state store is configured). `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.",
         "operationId": "table_freshness_get",
         "parameters": [
           {
@@ -3883,7 +3975,7 @@
         "tags": [
           "public"
         ],
-        "description": "Set or remove a table's freshness promise, stored as the Iceberg property `stardelt.freshness` (`{\"by\":\"07:00\",\"timezone\":\"Europe/Berlin\",\"graceMinutes\":60,\"setAt\":\"...\"}`). `?catalog=` picks the catalog. `by` is required: a 24-hour clock time `HH:MM` names a deadline, `null` removes the promise. A deadline needs an IANA `timezone`; `graceMinutes` is 0 to 1440 and defaults to 60. Removing a promise takes only `by: null`. A write with nothing to change sends no commit and answers the current status. The promise travels with the table, so any engine can read it; Nova evaluates it when the status is read. The interim rule is enforced by Nova: the catalog does not enforce it yet, and anyone who reaches Lakekeeper or Trino directly can still change the property.. `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.",
+        "description": "Set or remove a table's freshness promise, stored as the Iceberg property `stardelt.freshness` (`{\"by\":\"07:00\",\"timezone\":\"Europe/Berlin\",\"graceMinutes\":60,\"setAt\":\"...\"}`). `?catalog=` picks the catalog. `by` is required: a 24-hour clock time `HH:MM` names a deadline, `null` removes the promise. A deadline needs an IANA `timezone`; `graceMinutes` is 0 to 1440 and defaults to 60. Removing a promise takes only `by: null`. Every write with a deadline replaces the whole promise: a field left out takes its default (`graceMinutes` 60, no `notify`, no `checkPipeline`), so a change of one field repeats the others. A write with nothing to change sends no commit and answers the current status. The promise travels with the table, so any engine can read it; Nova evaluates it when the status is read. The interim rule is enforced by Nova: the catalog does not enforce it yet, and anyone who reaches Lakekeeper or Trino directly can still change the property. `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.",
         "operationId": "table_freshness_update",
         "parameters": [
           {
@@ -4206,7 +4298,7 @@
           "public"
         ],
         "summary": "`POST /api/catalog/tables/{ns}/{tbl}/metrics` — `201` with the stored row.",
-        "description": "Declare one metric of this table: a name (lower-case letters, digits and underscores, at most 64), a description (1 to 500 characters), the SQL expression that computes it (at most 2000 characters, no semicolon and no comment), an optional time column and up to 10 distinct dimensions. The expression is stored, never executed: it is the owner's assertion. Only the owner group of the table and administrators may add one; the caller is recorded as `verifiedBy`. `?catalog=` picks the catalog.",
+        "description": "Declare one metric of this table: a name (lower-case letters, digits and underscores, at most 64), a description (1 to 500 characters), the SQL expression that computes it (at most 2000 characters, no semicolon and no comment), an optional time column and up to 10 distinct dimensions. The expression is stored, never executed: it is the owner's assertion. Only the owner group of the table and administrators may add one, and only in a catalog the caller may write; the caller is recorded as `verifiedBy`. `?catalog=` picks the catalog.",
         "operationId": "metric_definitions_create",
         "parameters": [
           {
@@ -4549,7 +4641,7 @@
           "public"
         ],
         "summary": "`POST /api/catalog/tables/{ns}/{tbl}/verified-queries` — `201` with the stored row.",
-        "description": "Verify one answer to a question about this table: the question (at most 500 characters), one read-only statement (at most 20 000) and, optionally, the known answer as up to 100 rows of values. Only the owner group of the table and administrators may add one; the caller is recorded as `verifiedBy`. The statement is checked on create and run only by `POST /api/verified-queries/{id}/check`. `?catalog=` picks the catalog.",
+        "description": "Verify one answer to a question about this table: the question (at most 500 characters), one read-only statement (at most 20 000) and, optionally, the known answer as up to 100 rows of values. Only the owner group of the table and administrators may add one, and only in a catalog the caller may write; the caller is recorded as `verifiedBy`. The statement is checked on create and run only by `POST /api/verified-queries/{id}/check`. `?catalog=` picks the catalog.",
         "operationId": "verified_queries_create",
         "parameters": [
           {
@@ -6221,7 +6313,7 @@
         "tags": [
           "public"
         ],
-        "description": "Import one Superset dashboard archive for a bundle's target: every dataset is remapped onto the target's own `Trino <catalog>` database, the target's `databases/` file is added, every dashboard is stamped `certified_by: stardelt bundle <bundle>` / `certification_details: <target> @ <commit> #<sha256> by <ownerGroup>`, and Superset imports the result. The caller must be a member of the bundle's owner group; a deploy principal may only import to its own stage. An archive is refused when one of its dashboards already exists certified by another bundle or group. With `overwrite`, a dashboard the archive replaces that `stardelt-nova` is not an owner of is refused with 409, naming the owner and the two ways forward. The answer is Superset's own import result plus the database stems that were mapped. A bundle belongs to the group that first recorded a deploy of it or imported a dashboard for it; a call that names another group answers 403, an administrator's too.",
+        "description": "Import one Superset dashboard archive for a bundle's target: every dataset is remapped onto the target's own `Trino <catalog>` database, the target's `databases/` file is added, every dashboard is stamped `certified_by: stardelt bundle <bundle>` / `certification_details: <target> @ <commit> #<sha256> by <ownerGroup>`, and Superset imports the result. The caller must be a member of the bundle's owner group; a deploy principal may only import to its own stage. An archive is refused when one of its dashboards already exists certified by another bundle or group. With `overwrite`, a dashboard the archive replaces that `stardelt-nova` is not an owner of is refused with 409, naming the owner and the two ways forward. The answer is Superset's own import result plus the database stems that were mapped. A bundle belongs to the group that first recorded a deploy of it or imported a dashboard for it; a request refused before or during the import does not claim the name; a call that names another group answers 403, an administrator's too.",
         "operationId": "dashboards_import",
         "parameters": [
           {
@@ -6488,7 +6580,7 @@
         "tags": [
           "public"
         ],
-        "description": "The ZIP archive of one dashboard for a bundle's author: the caller must be a member of the bundle's owner group, and a deploy principal may only export its own group's dashboards. A dashboard whose stamp names another bundle or another group is refused; an unstamped one is the author's to export. The archive's `databases/` folder is dropped server-side, so a bundle never receives the target's connection URI. A bundle belongs to the group that first recorded a deploy of it or imported a dashboard for it; a call that names another group answers 403, an administrator's too.",
+        "description": "The ZIP archive of one dashboard for a bundle's author: the caller must be a member of the bundle's owner group, and a deploy principal may only export its own group's dashboards. A dashboard whose stamp names another bundle or another group is refused; an unstamped one is exported only for a caller who may browse every catalog its datasets read (an administrator always), and is otherwise answered like a dashboard that does not exist (404). The archive's `databases/` folder is dropped server-side, so a bundle never receives the target's connection URI. A bundle belongs to the group that first recorded a deploy of it or imported a dashboard for it; a call that names another group answers 403, an administrator's too.",
         "operationId": "dashboards_export",
         "parameters": [
           {
@@ -7525,7 +7617,7 @@
         "tags": [
           "internal"
         ],
-        "description": "The apps Nova frames in its own pages (dashboards, notebooks), for every signed-in user: `id`, `name`, the address a browser opens, the liveness `status` and an `embed` report saying whether the app's own headers allow framing (`allowed`, `blocked` or `unknown`, with the header that blocks it). No workloads, images or replica counts: those stay behind the administrator-only `GET /api/apps`. Field names are snake_case.",
+        "description": "The apps Nova frames in its own pages (dashboards, notebooks), for every signed-in user: `id`, `name`, the address a browser opens, the liveness `status` and an `embed` report saying whether the app's own headers allow framing (`allowed`, `blocked` or `unknown`, with the header that blocks it). No workloads, images or replica counts, and no `embed.checked` (the in-cluster address the headers were read from): those stay behind the administrator-only `GET /api/apps` and `GET /api/apps/{id}`. Field names are snake_case.",
         "operationId": "apps_embeds",
         "responses": {
           "200": {
@@ -7719,7 +7811,7 @@
           "public"
         ],
         "summary": "`GET /api/evals/{id}/runs` — the eval's runs, newest first.",
-        "description": "The runs of one eval — one posted answer and its verdict each — newest first. `?limit=` is 1 to 100, 20 by default. Reading a run is reading the eval's history, so the route needs a session like the rest of the API; it answers 404 for an id that is not an eval. Without a state store the route answers 503.",
+        "description": "The runs of one eval — one posted answer and its verdict each, with the mode the answer was given in (`mode` is `ask`, `agent` or `sql`) — newest first. `?limit=` is 1 to 100, 20 by default. Reading a run is reading the eval's history, so the route needs a session like the rest of the API; it answers 404 for an id that is not an eval. Without a state store the route answers 503.",
         "operationId": "eval_run_list",
         "parameters": [
           {
@@ -7803,7 +7895,7 @@
           "public"
         ],
         "summary": "`POST /api/evals/{id}/runs` — compare one answer and store the verdict, `201` with the row.",
-        "description": "Post one answer to an eval — the SQL an agent wrote, the rows it returned, or the runner's own error — and store the verdict: Nova compares it with the eval's `expected` here, never sends the rows to a model. `value` passes for one row of one equal cell (numbers by value); `rows` passes when the two tables are equal as a multiset; `uses` passes when the SQL names every expected `namespace.table`; an `error` fails with its sentence. Only a member of the eval's owner group or an administrator may post one; the caller is recorded as `createdBy`. The reason sentences are the page's text.",
+        "description": "Post one answer to an eval — the SQL an agent wrote, the rows it returned, or the runner's own error — and store the verdict: Nova compares it with the eval's `expected` here, never sends the rows to a model. `value` passes for one row of one equal cell (numbers by value); `rows` passes when the two tables are equal as a multiset; `uses` passes when the SQL names every expected `namespace.table`; an `error` fails with its sentence. `mode` names how the answer was given (`ask`, `agent` or `sql`) and is stored on the run. Only a member of the eval's owner group or an administrator may post one; the caller is recorded as `createdBy`. The reason sentences are the page's text.",
         "operationId": "eval_run_create",
         "parameters": [
           {
@@ -8635,7 +8727,7 @@
           "public"
         ],
         "summary": "`GET /api/model-endpoints`: the models an administrator connected to the platform.",
-        "description": "Every `ModelEndpoint` of the platform namespace, name order: `name`, `model`, `location` (`on-premise` | `cloud`, default `on-premise`), `purposes` (default `[\"ask\",\"agents\"]`), `sendRows` (may query results and pipeline task logs be sent to this model; off by default), the quota of `spec.quota` — `perGroupMonthlyTokens` and `perPersonDailyTokens`, each `null` for no limit — and the probe's last answer — `reachable`, `toolCalling`, `jsonOutput`, `contextTokens`, `checkedAt`, `message`, each `null` until the probe has run. The endpoint's `url` and its `keyRef` are absent on purpose: the shape says that a model exists, what it is, where prompts go and whether it works, never the internal hostname or the name of the Connection holding the key. Without a cluster connection (a local run) the answer is an empty list: no endpoint means no AI feature. A cluster that refuses or fails is a 502, never an empty list that would read as \"no model\". Answers `Cache-Control: no-store`.",
+        "description": "Every `ModelEndpoint` of the platform namespace, name order: `name`, `model`, `location` (`on-premise` | `cloud`, default `on-premise`), `purposes` (default `[\"ask\",\"agents\"]`), `sendRows` (may query results be sent to this model; off by default), `sendAggregates` (may a one-row, one-column result be sent to this model while `sendRows` is off; off by default), `sendLogs` (may pipeline task logs be sent to this model; on by default), `agentWrites` (may this model act in Agent mode; off by default), `maxToolCalls` (at most this many tool calls per question; default 6), the quota of `spec.quota` — `perGroupMonthlyTokens` and `perPersonDailyTokens`, each `null` for no limit — and the probe's last answer — `reachable`, `toolCalling`, `jsonOutput`, `contextTokens`, `checkedAt`, `message`, each `null` until the probe has run. The endpoint's `url` and its `keyRef` are absent on purpose: the shape says that a model exists, what it is, where prompts go and whether it works, never the internal hostname or the name of the Connection holding the key. Without a cluster connection (a local run) the answer is an empty list: no endpoint means no AI feature. A cluster that refuses or fails is a 502, never an empty list that would read as \"no model\". Answers `Cache-Control: no-store`.",
         "operationId": "model_endpoints_list",
         "responses": {
           "200": {
@@ -9648,6 +9740,243 @@
           }
         },
         "security": []
+      }
+    },
+    "/api/pipeline-files/{group}/{name}": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/pipeline-files/{group}/{name}`: store a dbt project archive as one immutable\nobject version a pipeline pins by version and sha256 (`#1894` A).",
+        "description": "Publish a dbt project archive (`<project>.tar.gz`, at most 20 MiB) as a new immutable object version in the `notebooks` bucket. Needs a signed-in person whose groups include `{group}` (403 `you are not a member of the group <g>`; administrators are not exempt). `{name}` is a dbt project name (1 to 39 lower-case letters, digits and dashes, starting with a letter) plus `.tar.gz`. `sha256` is the SHA-256 of the stored bytes; a pipeline pins the archive by `objectVersion` and this `sha256`. A 61st publish by one person in an hour is 429. Publishing bytes the newest version already holds stores nothing, uses no slot and writes no audit line: the answer names that version with `unchanged: true`. With `?dryRun=true` the same checks run and nothing is stored, no slot is used and no audit line is written: the answer says `unchanged: true` with the newest version, or `unchanged: false` with an empty `objectVersion` when a publish would store a new one. Unset `NOVA_S3_*` is 503 `notebook storage is not configured`; an S3 that is down or refuses is 502. Each publish that stores a version writes one audit line with group, name, version and size, never content. A version published with an `X-Stardelt-Source` header carries `source`; Nova stores it and does not verify it against a Git server. An archive is never readable outside its group.",
+        "operationId": "pipeline_files_publish",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "description": "One of the caller's groups",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The dbt project archive name: `<project>.tar.gz`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "`true`: validate the notebook and say whether the newest version already holds these\nbytes, without storing a version, using a publish slot or writing an audit line.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The gzipped tar of one dbt project, at most 20 MiB",
+          "content": {
+            "application/gzip": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The stored version; `unchanged: true` when the newest version already held these bytes; an empty `objectVersion` only on a dry run that would store a new version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedPipelineFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad group or archive name, or a bad X-Stardelt-Source header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a member of the group",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Larger than 20 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 60 publishes in an hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The notebook store did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Notebook storage is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`DELETE /api/pipeline-files/{group}/{name}`: the dbt project archive and every version\nof it (#3179, follow-up of #3126).",
+        "description": "Delete a dbt project archive (`<project>.tar.gz`) and every version of it from the `notebooks` bucket; the bucket is versioned, so each version is removed by its id and the bytes are gone, not hidden. Needs a signed-in person whose groups include `{group}` (403 `you are not a member of the group <g>`; administrators are not exempt). An archive with no version is 404 `no such dbt project archive`. The answer carries the number of versions removed. A pipeline that pins a deleted version is refused on its next create or update and fails its next run. Unset `NOVA_S3_*` is 503 `notebook storage is not configured`; an S3 that is down or refuses is 502 (a retry removes what is left). Each delete writes one audit line with group, name and the number of versions, never content. Answers `Cache-Control: no-store`.",
+        "operationId": "pipeline_files_delete",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "description": "One of the caller's groups",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The dbt project archive name: `<project>.tar.gz`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The archive and the number of versions removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedPipelineFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a member of the group",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such dbt project archive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The notebook store did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Notebook storage is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/pipelines": {
@@ -11534,7 +11863,7 @@
         "tags": [
           "public"
         ],
-        "description": "Retry the failed tasks of a run, **in the same run**: the run keeps its id, date and parameters, and the tasks that already succeeded are not repeated (Airflow's run-scoped clear). A viewer (`spec.viewers`) may retry, as it may run and stop. A paused pipeline, a run that is not `failed`, and a run with no failed tasks are refused with 409. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and nothing is cleared. Answers the fresh `RunView` and `Cache-Control: no-store`. Every attempt is audited, including a refusal.",
+        "description": "Retry the failed tasks of a run, **in the same run**: the run keeps its id, date and parameters, and the tasks that already succeeded are not repeated (Airflow's run-scoped clear). A viewer (`spec.viewers`) may retry, as it may run and stop. A paused pipeline, a run that is not `failed`, and a run with no failed tasks are refused with 409. The 409 for no failed tasks is answered only when the run is still failed after the clear; a clear that restarted the run answers the fresh `RunView`. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and nothing is cleared. Answers the fresh `RunView` and `Cache-Control: no-store`. Every attempt is audited, including a refusal. A shared sign-in (the public demo) may stop or retry only runs of its own group's pipelines; a pipeline it only views answers 403.",
         "operationId": "pipelines_run_retry",
         "parameters": [
           {
@@ -11578,6 +11907,16 @@
           },
           "401": {
             "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A shared sign-in stops or retries a run of a pipeline it only views",
             "content": {
               "application/json": {
                 "schema": {
@@ -11634,7 +11973,7 @@
         "tags": [
           "public"
         ],
-        "description": "Stop a run: mark it failed. A viewer (`spec.viewers`) may stop a run, as it may start one. This is **not a cancel** — work already in flight can finish and commit its side effects (stardelt-nova#255), so the answer promises only that the run is marked failed. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and is never patched. A run that is not `queued` or `running` answers 409 and is not patched. Answers the fresh `RunView` and `Cache-Control: no-store`. The attempt is audited, including a refusal.",
+        "description": "Stop a run: mark it failed. A viewer (`spec.viewers`) may stop a run, as it may start one. This is **not a cancel** — work already in flight can finish and commit its side effects (stardelt-nova#255), so the answer promises only that the run is marked failed. The run id is looked up through this pipeline's DAG id first: a run id of another pipeline answers 404 and is never patched. A run that is not `queued` or `running` answers 409 and is not patched. Answers the fresh `RunView` and `Cache-Control: no-store`. The attempt is audited, including a refusal. A shared sign-in (the public demo) may stop or retry only runs of its own group's pipelines; a pipeline it only views answers 403.",
         "operationId": "pipelines_run_stop",
         "parameters": [
           {
@@ -11678,6 +12017,16 @@
           },
           "401": {
             "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A shared sign-in stops or retries a run of a pipeline it only views",
             "content": {
               "application/json": {
                 "schema": {
@@ -12082,6 +12431,57 @@
           },
           "503": {
             "description": "No cluster connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proposals/count": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "description": "How many proposals wait for the caller's decision: the Proposals page's \"Needs my review\" rule, counted on the server so the navigation can show it with one request. A proposal is a finished run (`failed` or `success`) of a `publish: wap` or `publish: proposal` pipeline the caller may act on (a member of its owner group, or an administrator) whose audit branch is still there and, for `proposal`, that no `__approve` or `__reject` run has decided. The newest 20 such runs are read; `capped` says when there are more, and `review` is then a lower bound. Quality checks are not read. A pipeline whose runs cannot be read is skipped. Answers `Cache-Control: no-store`.",
+        "operationId": "proposals_count",
+        "responses": {
+          "200": {
+            "description": "The count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The scheduler or the cluster did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No cluster connection, or the scheduler is not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -14168,6 +14568,217 @@
         }
       }
     },
+    "/api/superset/dashboards": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/superset/dashboards`: the dashboards Superset shows the caller, newest change first.",
+        "description": "The dashboards Superset shows you, as you: Nova exchanges your sign-in for a Superset token, so Superset's own roles decide what is listed (the dashboards you own, published ones on data you may read, and your groups'). Newest change first, at most 100. Each has Superset's id, title, slug, path, whether it is published, when it changed and its owners.",
+        "operationId": "superset_dashboards_list",
+        "responses": {
+          "200": {
+            "description": "The dashboards Superset shows the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PersonDashboard"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or Superset refused the caller's token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Superset or the identity provider answered an error, or could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This instance has no sign-in, or the identity provider is not reachable yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/superset/dashboards/apply": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/superset/dashboards/apply`: create or update one dashboard from its file, as the\ncaller.",
+        "description": "Create or update one Superset dashboard from a dashboard file (`kind: Dashboard`, JSON; the format of `stardelt dashboards validate`), as you: Nova exchanges your sign-in for a Superset token, so you own what is created and Superset's roles decide what you may use. In order: each dataset (found by schema and table name in the catalog's `Trino <Catalog>` database, else created), the dashboard (found by its slug, else created unpublished), each chart (found by name on that dashboard, else created) and the layout. A second apply of the same file updates, it creates no copy. Nothing is deleted. At most 24 charts. A file with problems answers 422 with every problem.",
+        "operationId": "superset_dashboard_apply",
+        "requestBody": {
+          "description": "The dashboard file as JSON",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The dashboard, its datasets and charts, each created or updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedDashboard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a dashboard file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or Superset refused the caller's token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Superset refused the caller: no access to the catalog's database, or not an owner of the dashboard or chart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file has problems: `error` says how many, and `problems` lists each as `<where>: <message>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Superset or the identity provider answered an error, or could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This instance has no sign-in, or the identity provider is not reachable yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/superset/dashboards/plan": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/superset/dashboards/plan`: check a dashboard file and answer what an apply would\nsend. Nothing reaches Superset.",
+        "description": "Check a dashboard file (`kind: Dashboard`, the format of `stardelt dashboards validate`; JSON) and answer what applying it would send to Superset: the slug the dashboard is found by, each dataset's Superset database (`Trino <Catalog>`), schema and table or SQL, each chart's Superset type and form data, and the layout rows. Nothing is created or changed. A file with problems answers 422 with every problem as `<where>: <message>`.",
+        "operationId": "superset_dashboard_plan",
+        "requestBody": {
+          "description": "The dashboard file as JSON",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "What an apply would send",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a dashboard file (unknown key, wrong type)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file has problems: `error` says how many, and `problems` lists each as `<where>: <message>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transfer": {
       "post": {
         "tags": [
@@ -14529,7 +15140,7 @@
           "public"
         ],
         "summary": "`GET /api/volumes`: the volumes the signed-in person may use, sorted by name.",
-        "description": "The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs. An administrator sees every volume; everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path. Unset cluster connection is 503.",
+        "description": "The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs. An administrator and the catalog's owner group hold `manage`, which includes `read` and `write`; group names match with or without Keycloak's leading `/`; a token without its groups is `403`. Everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path. Unset cluster connection is 503.",
         "operationId": "volumes_list",
         "responses": {
           "200": {
@@ -14576,6 +15187,848 @@
             }
           }
         }
+      }
+    },
+    "/api/volumes/{name}/files/{path}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/volumes/{name}/files/{*path}`",
+        "description": "Download one file from a volume. The gateway decides the served content type from the lower-cased extension (plain text, CSV, JSON and raster images inline; everything else, including HTML, SVG, PDF and unknown types, is a download), sets X-Content-Type-Options: nosniff and a restrictive CSP, and streams the bytes. The stored object's Content-Type is never used.",
+        "operationId": "volume_files_download",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "description": "File path relative to the volume",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "description": "Force an attachment download",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file bytes",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "400": {
+            "description": "Bad path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No grant or missing verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume or file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "External volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`PUT /api/volumes/{name}/files/{*path}`",
+        "description": "Upload one file (up to 25 MiB, MAX_UPLOAD_BYTES) into a volume. The stored object's content type is always application/octet-stream; the download decides the served type from the name. An existing file is replaced only with overwrite=true (409 file_exists otherwise). Audited as an upload with person, volume, path and size.",
+        "operationId": "volume_files_upload",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "description": "File path relative to the volume",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "overwrite",
+            "in": "query",
+            "description": "Replace an existing file (default false)",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The uploaded file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No grant or missing verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "File already exists, or external volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Larger than 25 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`DELETE /api/volumes/{name}/files/{*path}`",
+        "description": "Delete one file from a volume. Audited as a delete with person, volume and path.",
+        "operationId": "volume_files_delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "description": "File path relative to the volume",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Bad path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No grant or missing verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume or file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/volumes/{name}/list": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/volumes/{name}/list`",
+        "description": "List the files and folders of one volume. Paths are relative to the volume; the answer never carries the bucket, the volume's storage prefix or a signed URL. At most `limit` entries per page; `nextCursor` continues the listing.",
+        "operationId": "volume_files_list",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "description": "Folder prefix relative to the volume",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque continuation token",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1 to 1000",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The listing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolumeListing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad path, limit or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No grant or missing verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "External volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store or cluster did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage or cluster not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/volumes/{name}/presign": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/volumes/{name}/presign`",
+        "description": "Issue a short-lived link for one file that works without a session, for a tool that cannot sign in. The link points at Nova, not at the object store, and carries no object-store credential; it lives 300 s by default and 900 s at most, and a restart ends every link.",
+        "operationId": "volume_files_presign",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The link, on Nova's own host",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad path, method or expiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No grant or missing verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "External volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store or cluster did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage or cluster not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/volumes/{name}/presigned/{token}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/volumes/{name}/presigned/{token}`",
+        "description": "Download one file through a short-lived link that works without a session, for a tool that cannot sign in. The link points at Nova, not at the object store, and carries no object-store credential; it lives 900 s at most, and a restart ends every link.",
+        "operationId": "volume_files_presigned_download",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "description": "The HMAC token the presign route issued",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "description": "Force an attachment download",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file bytes",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "400": {
+            "description": "Bad path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The link is not valid or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume or file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "External volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "put": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`PUT /api/volumes/{name}/presigned/{token}`",
+        "description": "Upload one file through a short-lived link that works without a session, for a tool that cannot sign in. The link points at Nova, not at the object store, and carries no object-store credential; it lives 900 s at most, and a restart ends every link.",
+        "operationId": "volume_files_presigned_upload",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "description": "The HMAC token the presign route issued",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "overwrite",
+            "in": "query",
+            "description": "Replace an existing file (default false)",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The uploaded file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The link is not valid or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "File already exists, or external volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Larger than 25 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     },
     "/api/warehouses": {
@@ -14990,7 +16443,7 @@
               "object",
               "null"
             ],
-            "description": "The engine's result object (`columns`, `rows`, `row_count`, …) for an approved change,\n`{\"error\": \"<the engine's sentence>\"}` for a failed one, `null` for a rejection."
+            "description": "For a plan, `{\"steps\": [{\"status\": \"ran\"|\"failed\"|\"not_run\", \"detail\": …}]}`; for a\nsingle change, the engine's result object (`columns`, `rows`, `row_count`, …) or\n`{\"error\": \"<the engine's sentence>\"}` for a failed one; `null` for a rejection."
           },
           "status": {
             "type": "string",
@@ -15127,13 +16580,65 @@
           }
         }
       },
+      "AgentPlan": {
+        "type": "object",
+        "description": "One of the caller's plans as the Proposals page lists it (#123): the plan, how it stands\nand, once decided, how it ended.",
+        "required": [
+          "action",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PendingAction",
+            "description": "The plan, as the card draws it."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC 3339: when the Agent proposed it."
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The decision's result, as `approve` answered it; `null` while pending and for a rejection."
+          },
+          "status": {
+            "type": "string",
+            "description": "`pending`, `approved`, `rejected` or `failed`; a pending plan past `expiresAt` is `expired`."
+          }
+        }
+      },
+      "AgentPlans": {
+        "type": "object",
+        "description": "The answer of `GET /api/ask/actions`.",
+        "required": [
+          "plans"
+        ],
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentPlan"
+            }
+          }
+        }
+      },
       "AgentPodAskRequest": {
         "type": "object",
-        "description": "`POST /api/agent-pods/{name}/ask` body: the question and the conversation so far, as\n`/api/ask` takes them.",
+        "description": "`POST /api/agent-pods/{name}/ask` body: the question, the conversation so far, and\nthe mode, as `/api/ask` takes them.",
         "required": [
           "question"
         ],
         "properties": {
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`ask` by default, or `agent`; anything else is a `400`."
+          },
           "question": {
             "type": "string",
             "description": "The question, 1 to 2000 characters."
@@ -15292,6 +16797,69 @@
           },
           "id": {
             "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AppliedDashboard": {
+        "type": "object",
+        "description": "The answer of `POST /api/superset/dashboards/apply`.",
+        "required": [
+          "id",
+          "slug",
+          "url",
+          "created",
+          "datasets",
+          "charts"
+        ],
+        "properties": {
+          "charts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedItem"
+            }
+          },
+          "created": {
+            "type": "boolean"
+          },
+          "datasets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedItem"
+            }
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Superset's path to open it: `/superset/dashboard/<slug>/`."
+          }
+        }
+      },
+      "AppliedItem": {
+        "type": "object",
+        "description": "What one apply did, for the answer.",
+        "required": [
+          "name",
+          "id",
+          "created"
+        ],
+        "properties": {
+          "created": {
+            "type": "boolean",
+            "description": "`true` when this apply created it, `false` when it found and updated it."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Superset's numeric id."
           },
           "name": {
             "type": "string"
@@ -15462,7 +17030,7 @@
           },
           "mode": {
             "type": "string",
-            "description": "`agent` when the model used the read-only tools, `sql` for one checked statement."
+            "description": "`ask`, `agent` or `sql`: `ask` when the model used the read-only tools, `agent` when\nit may also propose a plan (`propose_actions`: SQL changes and `pipeline_start` runs whose steps may also\nwrite documentation, evals and notebooks outside production), `sql` for one checked statement."
           },
           "model": {
             "type": "string"
@@ -15471,7 +17039,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/PendingAction",
-                "description": "The data change the agent proposed and the person has not decided on yet (D3 of\n#2417): the statement, why, and when it stops being approvable. Absent when the\nanswer carries none."
+                "description": "The data change the agent proposed and the person has not decided on yet (D3 of\n#2417, steps in #2877): the statement (filled for a one-step SQL plan), the steps, why,\nand when it stops being approvable. Absent when the answer carries none."
               },
               {
                 "type": "null"
@@ -15722,7 +17290,7 @@
               "string",
               "null"
             ],
-            "description": "`agent` or `sql`. Absent means `agent` when the endpoint that answers can use tools\nand Nova's MCP endpoint is on, and today's one-statement answer otherwise (D1)."
+            "description": "`mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint can use tools\nand Nova's MCP endpoint is on, and `sql` otherwise. In `ask` mode the model gets the\nread-only tools and the `stardelt:read` scope only, and it cannot propose a change. In\n`agent` mode it may also propose a plan (`propose_actions`: 1 to 5 SQL changes and\n`pipeline_start` runs) whose steps may also write documentation, evals and notebooks outside production."
           },
           "previous": {
             "oneOf": [
@@ -15744,7 +17312,7 @@
             "items": {
               "$ref": "#/components/schemas/AskTurn"
             },
-            "description": "The conversation so far since **New question**, oldest first, without the question\nbeing asked now, at most 10 turns. In agent mode the model reads it as earlier\nmessages, and `previous` is then not used."
+            "description": "The conversation so far since **New question**, oldest first, without the question\nbeing asked now, at most 10 turns. In the tool modes (`ask` and `agent`) the model\nreads it as earlier messages, and `previous` is then not used."
           }
         }
       },
@@ -15798,6 +17366,7 @@
         "required": [
           "id",
           "statement",
+          "steps",
           "reason",
           "expiresAt",
           "status"
@@ -15828,6 +17397,13 @@
           "status": {
             "type": "string",
             "description": "`pending`, `approved`, `rejected` or `failed`."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "description": "The stored plan steps, in order; empty for a row stored before plans (#3226)."
           }
         }
       },
@@ -15882,7 +17458,7 @@
               "string",
               "null"
             ],
-            "description": "`agent` or `sql`; `null` for a row stored before the conversation had a mode."
+            "description": "`ask`, `agent` or `sql`; `null` for a row stored before the conversation had a mode."
           },
           "model": {
             "type": [
@@ -16642,6 +18218,55 @@
           }
         }
       },
+      "ChartSpec": {
+        "type": "object",
+        "description": "One chart on one dataset of the file.",
+        "required": [
+          "name",
+          "dataset",
+          "type"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The columns of a `table`."
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "groupby": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`AGG(column)` or `COUNT(*)`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "`line`, `bar`, `pie`, `table` or `big_number`."
+          },
+          "x": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The x-axis column of `line` and `bar`."
+          }
+        },
+        "additionalProperties": false
+      },
       "CheckAllAnswer": {
         "type": "object",
         "description": "`POST /api/catalog/tables/{ns}/{tbl}/verified-queries/check` answer: every query of one\ntable checked, with the totals.",
@@ -16787,6 +18412,17 @@
             "items": {
               "$ref": "#/components/schemas/CheckView"
             }
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DecisionView",
+                "description": "How the proposal was decided, when an `__approve` or `__reject` run names its branch.\n`None` while it still waits for a person."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -17310,6 +18946,7 @@
           "scope",
           "type",
           "config",
+          "readableAsCatalog",
           "secretKeys",
           "version",
           "member"
@@ -17353,6 +18990,10 @@
               "string",
               "null"
             ]
+          },
+          "readableAsCatalog": {
+            "type": "boolean",
+            "description": "Whether the operator renders this connection as a read-only catalog (`src_<name>`)."
           },
           "scope": {
             "$ref": "#/components/schemas/Scope"
@@ -17681,6 +19322,58 @@
           }
         }
       },
+      "DashboardSpec": {
+        "type": "object",
+        "description": "One dashboard file.",
+        "required": [
+          "kind",
+          "title",
+          "datasets",
+          "charts"
+        ],
+        "properties": {
+          "charts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartSpec"
+            }
+          },
+          "datasets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatasetSpec"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "description": "Always `Dashboard`."
+          },
+          "layout": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Rows of chart names, 1 to 4 a row; two charts a row when absent."
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lowercase letters, digits and `-`; derived from the title when absent ([`slug_of`])."
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "DataProduct": {
         "type": "object",
         "description": "One row of a catalog's data products (#37): a documented table with a lifecycle.",
@@ -17751,6 +19444,43 @@
           }
         }
       },
+      "DatasetSpec": {
+        "type": "object",
+        "description": "One dataset: a table (`catalog.schema.table`), or a SQL query with its catalog and schema.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "catalog": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sql": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "table": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "DbStatus": {
         "type": "string",
         "description": "What `/api/health` reports about the state store.",
@@ -17780,6 +19510,20 @@
           "project": {
             "type": "string",
             "description": "A directory name under `/opt/dbt/projects` in the tool image."
+          },
+          "projectSha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lower-case hex SHA-256 of that archive's bytes."
+          },
+          "projectVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The object version of `<project>.tar.gz` in the group's archive namespace."
           },
           "select": {
             "type": [
@@ -17811,7 +19555,46 @@
         },
         "additionalProperties": false
       },
+      "DecisionView": {
+        "type": "object",
+        "description": "The run that decided a proposal.",
+        "required": [
+          "outcome",
+          "runId"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "description": "`approved` or `rejected`."
+          },
+          "runId": {
+            "type": "string",
+            "description": "The `<dag>__approve` or `<dag>__reject` run that carries the decision."
+          }
+        }
+      },
       "DeletedNotebook": {
+        "type": "object",
+        "required": [
+          "name",
+          "group",
+          "deletedVersions"
+        ],
+        "properties": {
+          "deletedVersions": {
+            "type": "integer",
+            "description": "How many object versions were removed.",
+            "minimum": 0
+          },
+          "group": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DeletedPipelineFile": {
         "type": "object",
         "required": [
           "name",
@@ -18361,6 +20144,13 @@
             "type": "integer",
             "format": "int64"
           },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The mode the answer was given in (`ask`, `agent` or `sql`), if the runner named it."
+          },
           "model": {
             "type": [
               "string",
@@ -18566,14 +20356,17 @@
       },
       "FreshnessUpdate": {
         "type": "object",
-        "description": "`PUT /api/catalog/tables/{ns}/{tbl}/health` body.\n\n`by: null` removes the promise; an absent key changes nothing.",
+        "description": "`PUT /api/catalog/tables/{ns}/{tbl}/health` body.\n\n`by` is required: a deadline sets the whole promise (a field left out takes its default),\n`null` removes it. There is no partial update: repeat the deadline to change the grace.",
+        "required": [
+          "by"
+        ],
         "properties": {
           "by": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The deadline (`null` removes the promise)."
+            "description": "The deadline `HH:MM`; required, `null` removes the promise."
           },
           "checkPipeline": {
             "type": [
@@ -19125,7 +20918,7 @@
       },
       "McpCall": {
         "type": "object",
-        "description": "One recorded call. `atMs` is epoch milliseconds, like every other time in Nova's API.\n\nSince nova#2471 (D2) a row also says what kind of call it was (`class`), what it touched\n(`target`), and — for the in-Nova Agent — the conversation and the model endpoint. A row\nwritten before that change has `None` there. Arguments and results are still never stored.",
+        "description": "One recorded call. `atMs` is epoch milliseconds, like every other time in Nova's API.\n\nSince nova#2471 (D2) a row also says what kind of call it was (`class`), what it touched\n(`target`), and — for the in-Nova Agent — the conversation the call belongs to, the model\nendpoint that answered and the mode the question was answered in (#2874). A row written\nbefore that change has `None` there. Arguments and results are still never stored.",
         "required": [
           "atMs",
           "sub",
@@ -19135,6 +20928,13 @@
           "argumentsSha256"
         ],
         "properties": {
+          "approvalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `agent_action` approval this step ran under (stardelt/stardelt#2877); `None`\nfor every other call. Arguments and results are still never stored."
+          },
           "argumentsSha256": {
             "type": "string"
           },
@@ -19173,6 +20973,13 @@
               "null"
             ],
             "description": "The model endpoint that asked, when an agent made the call."
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The mode the question was answered in (`ask` or `agent`; `sql` makes no tool call),\nwhen an agent made the call and the mode is known."
           },
           "status": {
             "type": "string"
@@ -19215,7 +21022,8 @@
           "shared_account",
           "warehouse",
           "stage_kind",
-          "peers"
+          "peers",
+          "agent_writes"
         ],
         "properties": {
           "admin_console_url": {
@@ -19224,6 +21032,10 @@
               "null"
             ],
             "description": "`None` in `dev` mode: there is no IdP, so no console."
+          },
+          "agent_writes": {
+            "type": "boolean",
+            "description": "May this caller use Agent mode? Always `true` in `dev` mode, whose administrator has\nno groups (stardelt/stardelt#2879)."
           },
           "auth_mode": {
             "type": "string"
@@ -19408,9 +21220,17 @@
           "model",
           "location",
           "purposes",
-          "sendRows"
+          "sendRows",
+          "sendAggregates",
+          "sendLogs",
+          "agentWrites",
+          "maxToolCalls"
         ],
         "properties": {
+          "agentWrites": {
+            "type": "boolean",
+            "description": "May this model act in Agent mode; off by default."
+          },
           "checkedAt": {
             "type": [
               "string",
@@ -19433,6 +21253,12 @@
           "location": {
             "type": "string",
             "description": "`on-premise` | `cloud` (the CRD's default is `on-premise`)."
+          },
+          "maxToolCalls": {
+            "type": "integer",
+            "format": "int32",
+            "description": "At most this many tool calls per question; the endpoint's cap (#3113).",
+            "minimum": 0
           },
           "message": {
             "type": [
@@ -19473,6 +21299,14 @@
               "boolean",
               "null"
             ]
+          },
+          "sendAggregates": {
+            "type": "boolean",
+            "description": "May a one-row, one-column result be sent to this model while sendRows is off? Off by default (#3112)."
+          },
+          "sendLogs": {
+            "type": "boolean",
+            "description": "May pipeline task logs be sent to this model? On by default (#3100)."
           },
           "sendRows": {
             "type": "boolean",
@@ -19574,6 +21408,10 @@
               "string",
               "null"
             ]
+          },
+          "readableAsCatalog": {
+            "type": "boolean",
+            "description": "Render this connection as a read-only catalog in the query engines (`src_<name>`).\nOnly a group `postgresql` connection with `config.database` may set it (stardelt#1895)."
           },
           "refreshInterval": {
             "type": [
@@ -19767,6 +21605,13 @@
               "null"
             ],
             "description": "The runner's own failure (Ask refused, the statement errored), at most 2 000 characters."
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The mode the answer was given in: `ask`, `agent` or `sql`."
           },
           "model": {
             "type": [
@@ -20213,7 +22058,8 @@
           "via",
           "identity_forwarding",
           "stage_kind",
-          "peers"
+          "peers",
+          "agent_writes"
         ],
         "properties": {
           "admin_by": {
@@ -20228,14 +22074,18 @@
               "string",
               "null"
             ],
-            "description": "Realm admin console derived from the issuer; `None` for non-Keycloak issuers."
+            "description": "Realm admin console derived from the issuer; `None` for non-Keycloak issuers and for a\ncaller who is not an administrator."
           },
           "admin_group": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The configured value behind this caller's administrator decision: the group\nmatched, or the role held (and the configured precedence for a member). `None`\nwhen neither is configured (#213)."
+            "description": "The configured value behind this caller's administrator decision: the group\nmatched, or the role held (and the configured precedence for a member). `None`\nwhen neither is configured (#213), and for a caller who is not an administrator."
+          },
+          "agent_writes": {
+            "type": "boolean",
+            "description": "May this caller use Agent mode? `NOVA_AGENT_WRITE_GROUPS` is unset, or one of the\ncaller's groups is in it (stardelt/stardelt#2879). The model endpoint's own\n`agentWrites` is a second, per-endpoint switch the UI reads from the endpoint row."
           },
           "auth_mode": {
             "type": "string"
@@ -20336,12 +22186,13 @@
       },
       "PendingAction": {
         "type": "object",
-        "description": "One data change the Agent proposed and a person has not decided on yet (D3).",
+        "description": "One plan the Agent proposed and a person has not decided on yet (#2877).",
         "required": [
           "id",
           "statement",
           "reason",
-          "expiresAt"
+          "expiresAt",
+          "steps"
         ],
         "properties": {
           "expiresAt": {
@@ -20358,7 +22209,63 @@
           },
           "statement": {
             "type": "string",
-            "description": "The statement exactly as the model proposed it."
+            "description": "The statement exactly as the model proposed it. Stays filled for a one-step SQL plan,\nso History and #2417's card keep working; empty for a multi-step or tool-only plan."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "description": "The ordered steps, 1 to `MAX_STEPS`."
+          }
+        }
+      },
+      "PersonDashboard": {
+        "type": "object",
+        "description": "One dashboard Superset shows the caller.",
+        "required": [
+          "id",
+          "title",
+          "url",
+          "published",
+          "owners"
+        ],
+        "properties": {
+          "changedOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it last changed, as Superset says (UTC, ISO 8601)."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Superset's numeric id."
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The owners' names: `first last`."
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The dashboard's slug, when it has one."
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Superset's path to open it, for example `/superset/dashboard/shop-revenue/`."
           }
         }
       },
@@ -21076,6 +22983,57 @@
           }
         }
       },
+      "PlanStep": {
+        "type": "object",
+        "description": "One step of a plan (#2877).",
+        "required": [
+          "kind",
+          "class",
+          "argumentsSha256"
+        ],
+        "properties": {
+          "arguments": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The tool arguments, for a `tool` step."
+          },
+          "argumentsSha256": {
+            "type": "string",
+            "description": "Hex SHA-256 of the step's exact SQL or canonical arguments (never the values)."
+          },
+          "class": {
+            "type": "string",
+            "description": "The tool class (`data` for every plannable step)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`sql` or `tool`."
+          },
+          "sql": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The SQL text, for a `sql` step."
+          },
+          "target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the step touches: the catalog for SQL, `pipeline <ns>/<name>` for a run."
+          },
+          "tool": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The MCP tool name, for a `tool` step (`pipeline_start` only)."
+          }
+        }
+      },
       "PlannedFile": {
         "type": "object",
         "required": [
@@ -21157,6 +23115,47 @@
           "status": {
             "type": "string",
             "description": "up | unreachable | unknown | not-installed"
+          }
+        }
+      },
+      "PresignAnswer": {
+        "type": "object",
+        "required": [
+          "url",
+          "method",
+          "expiresAt"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "PresignRequest": {
+        "type": "object",
+        "required": [
+          "path",
+          "method"
+        ],
+        "properties": {
+          "expiresIn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
           }
         }
       },
@@ -21242,6 +23241,25 @@
             "items": {
               "$ref": "#/components/schemas/PrincipalView"
             }
+          }
+        }
+      },
+      "ProposalCount": {
+        "type": "object",
+        "description": "`GET /api/proposals/count`: how many proposals wait for this caller's decision (#3093).",
+        "required": [
+          "review",
+          "capped"
+        ],
+        "properties": {
+          "capped": {
+            "type": "boolean",
+            "description": "True when more finished runs exist than one count reads (20): `review` is then a lower bound."
+          },
+          "review": {
+            "type": "integer",
+            "description": "Proposals the caller may decide (a member of the pipeline's owner group, or an\nadministrator) that no `__approve` or `__reject` run has decided yet: the Proposals\npage's \"Needs my review\" view.",
+            "minimum": 0
           }
         }
       },
@@ -21347,6 +23365,42 @@
                 "type": "null"
               }
             ]
+          },
+          "unchanged": {
+            "type": "boolean",
+            "description": "`true` when the newest version already holds these exact bytes: nothing was stored and\n`objectVersion` is that version."
+          }
+        }
+      },
+      "PublishedPipelineFile": {
+        "type": "object",
+        "required": [
+          "name",
+          "group",
+          "objectVersion",
+          "sha256",
+          "size",
+          "unchanged"
+        ],
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "objectVersion": {
+            "type": "string",
+            "description": "The immutable S3 version id a pipeline pins."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Lower-case hex SHA-256 of the stored bytes."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           },
           "unchanged": {
             "type": "boolean",
@@ -22416,6 +24470,13 @@
               "string",
               "null"
             ]
+          },
+          "startedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person who started this run from Nova, read from the run's note; `None` for a run\nthe schedule or another tool started."
           },
           "state": {
             "type": "string"
@@ -24179,6 +26240,23 @@
           }
         }
       },
+      "UploadedFile": {
+        "type": "object",
+        "required": [
+          "path",
+          "size"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "UsageCall": {
         "type": "object",
         "description": "One recorded call, without `sub`-scoped text.",
@@ -24539,6 +26617,60 @@
           }
         }
       },
+      "VolumeFile": {
+        "type": "object",
+        "required": [
+          "path",
+          "size"
+        ],
+        "properties": {
+          "lastModified": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "VolumeListing": {
+        "type": "object",
+        "required": [
+          "prefix",
+          "folders",
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeFile"
+            }
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prefix": {
+            "type": "string"
+          }
+        }
+      },
       "VolumeView": {
         "type": "object",
         "description": "One volume as the caller sees it.",
@@ -24566,7 +26698,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The caller's verbs on it, in `read`, `write`, `manage` order; empty for an administrator\nwho is in none of its grants."
+            "description": "The caller's verbs on it, in `read`, `write`, `manage` order; `manage` includes `read`\nand `write`."
           }
         }
       },

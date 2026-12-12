@@ -26,6 +26,8 @@ A managed Trino + catalog + Iceberg unit on object storage.
 | `spec.compute.spark.enabled` | boolean | No | `false` |  |  |
 | `spec.deletionPolicy` | string | No | `Retain` | What happens to the data when this resource is deleted. Defaults to Retain. | `Retain`, `Delete` |
 | `spec.dryRun` | boolean | No | `true` | Plan only (no cluster changes) until explicitly disabled. Safe default. |  |
+| `spec.notebooks` | object | No | `{"publicEgress":true}` | What a member's notebook pod may reach (default: the public internet). |  |
+| `spec.notebooks.publicEgress` | boolean | No | `true` | Members' notebook pods reach the public internet (the NetworkPolicy `notebook-public-egress`). `false` removes that policy, so a notebook reaches only the platform's own services. Public-demo visitors never reach the internet. |  |
 | `spec.profile` | string | No | `starter` | Deployment size / capability profile. | `starter`, `enterprise`, `demo`, `full`, `airgap` |
 | `spec.set` | object (map of object (map of string)) | No |  | `--set` overrides per component: `set.<component>.<helm.key>: "value"`. Highest precedence — Helm applies `--set` after any values document. |  |
 | `spec.storage` | object | No | `{"bucket":null,"implementation":"seaweedfs"}` |  |  |

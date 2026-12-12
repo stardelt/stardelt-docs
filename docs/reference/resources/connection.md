@@ -17,6 +17,7 @@ A typed connection to an outside system: settings here, the credentials in the s
 | --- | --- | --- | --- | --- | --- |
 | `spec.config` | object (map of string) | No |  | Non-secret settings, for example `host`, `port`, `database`, `bucket`, `baseUrl`. | max 32 |
 | `spec.ownerGroup` | string (nullable) | No |  | Scope `group`: the Keycloak group whose members manage and use the connection. | min 1, max 64; pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$` |
+| `spec.readableAsCatalog` | boolean | No | `false` | Whether the operator renders this connection as a read-only catalog named `src_<name>` in every query engine of the platform, readable by the connection's `ownerGroup`. Only a group `postgresql` connection with `config.database` may set it. Create-only: Nova has no route that changes it, so changing it means delete and recreate. |  |
 | `spec.refreshInterval` | string | No | `15m` | How often the synced Secret is refreshed from the store, for example `15m`. Between one minute and 24 hours. | pattern `^[0-9]{1,4}(m\|h)$` |
 | `spec.scope` | string | No | `group` | Whose credential a connection holds and who may use it. Personal connections have no resource: they live only in the secret store and never reach a pipeline. | `group`, `managed` |
 | `spec.secret` | object (nullable) | No |  | The secret fields, when this connection has any. Absent for a connection that needs no credentials (the platform's own Kafka bus, an anonymous `generic` endpoint). The per-type validation below still requires it for every type that authenticates. |  |
@@ -56,3 +57,4 @@ A typed connection to an outside system: settings here, the credentials in the s
 - an sftp connection needs config.host and the secret keys user and password or privateKey
 - a kafka connection needs config.bootstrapServers
 - an mlflow connection needs the setting trackingUrl
+- readableAsCatalog needs a group postgresql connection with config.database

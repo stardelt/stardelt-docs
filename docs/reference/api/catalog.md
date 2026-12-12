@@ -82,7 +82,7 @@ Store one eval: a question (1 to 500 characters) and its known answer, `{"kind":
 | `201` | The stored row |
 | `400` | The question, the owner group or the expected answer is not in the accepted shape, or the catalog name is invalid |
 | `401` | Not signed in |
-| `403` | The caller may not browse that catalog, or only a member of the owner group or an administrator may write an eval |
+| `403` | The caller may not browse that catalog, or only a member of the owner group or an administrator may write an eval, and only in a catalog the caller may write |
 | `404` | No such catalog |
 | `502` | The catalog is not reachable or did not answer |
 | `503` | The state store is not configured |
@@ -214,7 +214,7 @@ The data products of one catalog: every documented table that carries `stardelt.
 
 Operation id `catalog_search`: in Python `client.call("catalog_search", …)`, on the command line `stardelt api catalog_search`.
 
-Find tables in one catalog. `q` is one or more words; a table matches when its `namespace.table` contains every word, in any case, or when one of its documented fields (the description, a tag, the owner, the domain) contains every word — a table found both ways appears once. `tag`, `owner` and `domain` narrow the answer to documented tables: a table without a documentation row has no tag, owner or domain, so it is not shown. Those three filters need the state store and answer 503 without it. The catalog's namespaces and tables are listed the way `namespaces_list` and `tables_list` list them, so the answer shows only what the caller may browse; only single-level namespaces are searched. `?catalog=` picks the catalog; omitted, the default one is used. At most 100 namespaces are read per request: `truncated` says when the answer is a prefix.
+Find tables in one catalog. `q` is one or more words, and may be left out when `tag`, `owner` or `domain` is given (then every documented table that passes the filters matches); a table matches when its `namespace.table` contains every word, in any case, or when one of its documented fields (the description, a tag, the owner, the domain) contains every word — a table found both ways appears once. `tag`, `owner` and `domain` narrow the answer to documented tables: a table without a documentation row has no tag, owner or domain, so it is not shown. Those three filters need the state store and answer 503 without it. The catalog's namespaces and tables are listed the way `namespaces_list` and `tables_list` list them, so the answer shows only what the caller may browse; only single-level namespaces are searched. `?catalog=` picks the catalog; omitted, the default one is used. At most 100 namespaces are read per request: `truncated` says when the answer is a prefix.
 
 **Parameters**
 
@@ -224,7 +224,7 @@ Find tables in one catalog. `q` is one or more words; a table matches when its `
 | `domain` | query | string | No | Only tables in this domain (exact, lowercase). |
 | `limit` | query | integer | No | Most matches to return, 1 to 100; 20 when omitted. |
 | `owner` | query | string | No | Only tables whose owner is this group. |
-| `q` | query | string | No | Words to look for in `namespace.table`, separated by spaces; every word must be there. 1 to 100 characters. |
+| `q` | query | string | No | Words to look for in `namespace.table`, separated by spaces; every word must be there. 1 to 100 characters. May be left out when `tag`, `owner` or `domain` is given. |
 | `tag` | query | string | No | Only tables carrying this tag (exact, lowercase). |
 
 **Responses**
@@ -232,7 +232,7 @@ Find tables in one catalog. `q` is one or more words; a table matches when its `
 | Code | Description |
 | --- | --- |
 | `200` | The matching tables |
-| `400` | `q` is missing or longer than 100 characters, a filter is blank or longer than 64 characters, or the catalog name is invalid |
+| `400` | `q` is missing with no filter, or longer than 100 characters, a filter is blank or longer than 64 characters, or the catalog name is invalid |
 | `401` | Not signed in |
 | `403` | The caller may not browse that catalog |
 | `404` | No such catalog |
@@ -325,7 +325,7 @@ A table's documentation: the Iceberg `comment` as `description`, the `stardelt.t
 
 Operation id `table_documentation_update`: in Python `client.call("table_documentation_update", …)`, on the command line `stardelt api table_documentation_update`.
 
-Set or remove a table's description, tags, owner, domain and guide in one Lakekeeper commit. `?catalog=` picks the catalog. Every key is optional: absent changes nothing, `null` (or an empty tag list, or a blank description or guide) removes the property, and a write with nothing to change sends no commit. Description at most 4,000 characters; guide at most 16,000 characters and keeps its line breaks; at most 20 unique tags `^[a-z0-9][a-z0-9_-]{0,31}$`; owner a group name; domain `^[a-z0-9][a-z0-9_-]{0,39}$`. `lifecycle` is `draft`, `published` or `deprecated`; `replacedBy` is `catalog.schema.table` and only on a deprecated table. Publishing needs an owner, a description and a domain, and is refused with 409 while one of the table's verified queries failed its last check; a table with no verified query can publish. The check is only made when the lifecycle enters `published`, so a published table can still be edited. An ownerless table may be edited by anybody, but the request must then set `owner` to one of the caller's own groups. **The interim rule is enforced by Nova; the catalog does not enforce it yet** — anyone who reaches Lakekeeper or Trino directly can still change these properties. Edits of one table are serialised by Nova and a contended commit is retried; a catalog that stays busy answers 502 `the catalog is busy, try again`.
+Set or remove a table's description, tags, owner, domain and guide in one Lakekeeper commit. `?catalog=` picks the catalog. Every key is optional: absent changes nothing, `null` (or an empty tag list, or a blank description or guide) removes the property, and a write with nothing to change sends no commit. Description at most 4,000 characters; guide at most 16,000 characters and keeps its line breaks; at most 20 unique tags `^[a-z0-9][a-z0-9_-]{0,31}$`; owner a group name; domain `^[a-z0-9][a-z0-9_-]{0,39}$`. `lifecycle` is `draft`, `published` or `deprecated`; `replacedBy` is `catalog.schema.table` and only on a deprecated table. Publishing needs an owner, a description and a domain, and is refused with 409 while one of the table's verified queries failed its last check; a table with no verified query can publish. The check is only made when the lifecycle enters `published`, so a published table can still be edited. Only a caller who may write the catalog (one of their groups holds `write`, `create` or `manage` on it, or an administrator) may change a table's metadata; reading the table is not enough. An ownerless table must then be claimed: the request sets `owner` to one of the caller's own groups. A non-administrator may set `owner` only to one of their own groups and may not remove it; an administrator may set any group or `null`. **The interim rule is enforced by Nova; the catalog does not enforce it yet** — anyone who reaches Lakekeeper or Trino directly can still change these properties. Edits of one table are serialised by Nova and a contended commit is retried; a catalog that stays busy answers 502 `the catalog is busy, try again`.
 
 **Parameters**
 
@@ -353,7 +353,7 @@ Set or remove a table's description, tags, owner, domain and guide in one Lakeke
 | Code | Description |
 | --- | --- |
 | `200` | The documentation after the change, freshly loaded |
-| `400` | The body is invalid, the catalog name is invalid, or the table has no owner and this request does not claim it |
+| `400` | The body is invalid, the catalog name is invalid, the table has no owner and this request does not claim it, or the owner named is not one of the caller's groups |
 | `401` | Not signed in |
 | `403` | The caller may not browse that catalog, or only the owner group and administrators may edit |
 | `404` | No such catalog or no such table |
@@ -364,7 +364,7 @@ Set or remove a table's description, tags, owner, domain and guide in one Lakeke
 
 Operation id `table_freshness_get`: in Python `client.call("table_freshness_get", …)`, on the command line `stardelt api table_freshness_get`.
 
-Whether this table's data is as fresh as its owner promised. The promise is the Iceberg table property `stardelt.freshness`, a JSON object `{"by":"07:00","timezone":"Europe/Berlin","graceMinutes":60,"setAt":"2026-11-25T06:00:00Z"}`: a wall-clock deadline in an IANA zone, a grace period of 0 to 1440 minutes (default 60) and the moment the promise was set. `?catalog=` picks the catalog. `status` is `grey` when the table has no promise (or one that does not parse — never an error), `green` when the newest commit (else `setAt`) is at or after the most recent deadline, `amber` while `now` is still inside the grace after that deadline, and `red` once the grace has passed. `lastWrite` is the newest commit's time and `dueAt`/`nextDueAt` the most recent and the next deadline. A wall clock the zone skips at a DST jump is not a deadline. The interim rule is enforced by Nova: `canEdit` says whether this caller may set the promise. `checks` names the verified queries whose last check failed (`null` when no state store is configured). `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.
+Whether this table's data is as fresh as its owner promised. The promise is the Iceberg table property `stardelt.freshness`, a JSON object `{"by":"07:00","timezone":"Europe/Berlin","graceMinutes":60,"setAt":"2026-11-25T06:00:00Z"}`: a wall-clock deadline in an IANA zone, a grace period of 0 to 1440 minutes (default 60) and the moment the promise was set. `?catalog=` picks the catalog. `status` is `grey` when the table has no promise (or one that does not parse — never an error), `green` when the newest commit (else `setAt`) is at or after the most recent deadline, `amber` while `now` is still inside the grace after that deadline, and `red` once the grace has passed. `lastWrite` is the newest commit's time and `dueAt`/`nextDueAt` the most recent and the next deadline. A wall clock the zone skips at a DST jump is not a deadline. The interim rule is enforced by Nova: `canEdit` says whether this caller may set the promise, which needs write access to the catalog. `checks` names the verified queries whose last check failed (`null` when no state store is configured). `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.
 
 **Parameters**
 
@@ -389,7 +389,7 @@ Whether this table's data is as fresh as its owner promised. The promise is the 
 
 Operation id `table_freshness_update`: in Python `client.call("table_freshness_update", …)`, on the command line `stardelt api table_freshness_update`.
 
-Set or remove a table's freshness promise, stored as the Iceberg property `stardelt.freshness` (`{"by":"07:00","timezone":"Europe/Berlin","graceMinutes":60,"setAt":"..."}`). `?catalog=` picks the catalog. `by` is required: a 24-hour clock time `HH:MM` names a deadline, `null` removes the promise. A deadline needs an IANA `timezone`; `graceMinutes` is 0 to 1440 and defaults to 60. Removing a promise takes only `by: null`. A write with nothing to change sends no commit and answers the current status. The promise travels with the table, so any engine can read it; Nova evaluates it when the status is read. The interim rule is enforced by Nova: the catalog does not enforce it yet, and anyone who reaches Lakekeeper or Trino directly can still change the property.. `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.
+Set or remove a table's freshness promise, stored as the Iceberg property `stardelt.freshness` (`{"by":"07:00","timezone":"Europe/Berlin","graceMinutes":60,"setAt":"..."}`). `?catalog=` picks the catalog. `by` is required: a 24-hour clock time `HH:MM` names a deadline, `null` removes the promise. A deadline needs an IANA `timezone`; `graceMinutes` is 0 to 1440 and defaults to 60. Removing a promise takes only `by: null`. Every write with a deadline replaces the whole promise: a field left out takes its default (`graceMinutes` 60, no `notify`, no `checkPipeline`), so a change of one field repeats the others. A write with nothing to change sends no commit and answers the current status. The promise travels with the table, so any engine can read it; Nova evaluates it when the status is read. The interim rule is enforced by Nova: the catalog does not enforce it yet, and anyone who reaches Lakekeeper or Trino directly can still change the property. `checkPipeline` is `<namespace>/<name>`; the read evaluates its newest completed run's failed `quality` checks (severity `error`) and `dbt` tests that name this table, and a failure answers `status: red` with `pipelineChecks.failed` naming them; the list route (`GET /api/catalog/health`) evaluates at most 20 promised tables per call, worst first, and a table beyond the cap answers its freshness verdict only.
 
 **Parameters**
 
@@ -403,7 +403,7 @@ Set or remove a table's freshness promise, stored as the Iceberg property `stard
 
 | Field | Type | Required | Default | Description | Constraints |
 | --- | --- | --- | --- | --- | --- |
-| `by` | string (nullable) | No |  | The deadline (`null` removes the promise). |  |
+| `by` | string (nullable) | Yes |  | The deadline `HH:MM`; required, `null` removes the promise. |  |
 | `checkPipeline` | string (nullable) | No |  | The pipeline whose checks must pass; absent or empty removes it. |  |
 | `graceMinutes` | integer (nullable) | No |  | How long after the deadline the table is still `amber` (0 to 1440, default 60). | min 0; format `int32` |
 | `notify` | array of string (nullable) | No |  | The alert destinations; absent or empty means no alert. Replaces the stored list. |  |
@@ -479,7 +479,7 @@ Operation id `metric_definitions_create`: in Python `client.call("metric_definit
 
 `POST /api/catalog/tables/{ns}/{tbl}/metrics` — `201` with the stored row.
 
-Declare one metric of this table: a name (lower-case letters, digits and underscores, at most 64), a description (1 to 500 characters), the SQL expression that computes it (at most 2000 characters, no semicolon and no comment), an optional time column and up to 10 distinct dimensions. The expression is stored, never executed: it is the owner's assertion. Only the owner group of the table and administrators may add one; the caller is recorded as `verifiedBy`. `?catalog=` picks the catalog.
+Declare one metric of this table: a name (lower-case letters, digits and underscores, at most 64), a description (1 to 500 characters), the SQL expression that computes it (at most 2000 characters, no semicolon and no comment), an optional time column and up to 10 distinct dimensions. The expression is stored, never executed: it is the owner's assertion. Only the owner group of the table and administrators may add one, and only in a catalog the caller may write; the caller is recorded as `verifiedBy`. `?catalog=` picks the catalog.
 
 **Parameters**
 
@@ -576,7 +576,7 @@ Operation id `verified_queries_create`: in Python `client.call("verified_queries
 
 `POST /api/catalog/tables/{ns}/{tbl}/verified-queries` — `201` with the stored row.
 
-Verify one answer to a question about this table: the question (at most 500 characters), one read-only statement (at most 20 000) and, optionally, the known answer as up to 100 rows of values. Only the owner group of the table and administrators may add one; the caller is recorded as `verifiedBy`. The statement is checked on create and run only by `POST /api/verified-queries/{id}/check`. `?catalog=` picks the catalog.
+Verify one answer to a question about this table: the question (at most 500 characters), one read-only statement (at most 20 000) and, optionally, the known answer as up to 100 rows of values. Only the owner group of the table and administrators may add one, and only in a catalog the caller may write; the caller is recorded as `verifiedBy`. The statement is checked on create and run only by `POST /api/verified-queries/{id}/check`. `?catalog=` picks the catalog.
 
 **Parameters**
 

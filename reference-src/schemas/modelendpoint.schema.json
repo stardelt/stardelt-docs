@@ -5,6 +5,11 @@
     "spec": {
       "description": "The plug to the customer's own OpenAI-compatible model endpoint (D46). stardelt ships no model.",
       "properties": {
+        "agentWrites": {
+          "default": false,
+          "description": "May this model act in Agent mode (propose changes the person approves)? Off by default; Ask always works.",
+          "type": "boolean"
+        },
         "keyRef": {
           "description": "The API key: a key of a `Connection` in the same namespace. Absent for a keyless in-cluster endpoint.",
           "nullable": true,
@@ -38,6 +43,14 @@
             "cloud"
           ],
           "type": "string"
+        },
+        "maxToolCalls": {
+          "default": 6,
+          "description": "At most this many tool calls per question in Ask and Agent mode, 1 to 20. Default 6.",
+          "format": "uint32",
+          "maximum": 20.0,
+          "minimum": 1.0,
+          "type": "integer"
         },
         "model": {
           "description": "The model id the endpoint serves.",
@@ -82,6 +95,16 @@
             }
           },
           "type": "object"
+        },
+        "sendAggregates": {
+          "default": false,
+          "description": "May a query result of exactly one row and one column (a count, a sum, a maximum) be sent to this model when sendRows is off? Off by default: a single number can still be sensitive (stardelt/stardelt#3112).",
+          "type": "boolean"
+        },
+        "sendLogs": {
+          "default": true,
+          "description": "May the log text of pipeline tasks be sent to this model? On by default: the Agent needs a failed run's log to say why it failed (stardelt/stardelt#3100). A task that prints rows puts them in its log; turn this off for a model that must never see any.",
+          "type": "boolean"
         },
         "sendRows": {
           "default": false,
