@@ -71,6 +71,8 @@ Schedule a statement or a published notebook: create a `Pipeline` for one of the
 | `tasks[].dbt` | object (map of any) | No |  | A `dbt` run instead of a statement or a notebook: exactly one of the six. |  |
 | `tasks[].dbt.batches` | array of string (nullable) | No |  | 1 to 8 selectors, run in order (`config.batches` as the JSON array text). |  |
 | `tasks[].dbt.project` | string | Yes |  | A directory name under `/opt/dbt/projects` in the tool image. |  |
+| `tasks[].dbt.projectSha256` | string (nullable) | No |  | Lower-case hex SHA-256 of that archive's bytes. |  |
+| `tasks[].dbt.projectVersion` | string (nullable) | No |  | The object version of `<project>.tar.gz` in the group's archive namespace. |  |
 | `tasks[].dbt.select` | string (nullable) | No |  |  |  |
 | `tasks[].dbt.threads` | integer (nullable) | No |  | 1 to 16; omitted is 4. | min 0; format `int32` |
 | `tasks[].dbt.vars` | object (map of string) (nullable) | No |  |  |  |
@@ -218,6 +220,8 @@ Check a pipeline document without writing it: the body is the body of `pipelines
 | `tasks[].dbt` | object (map of any) | No |  | A `dbt` run instead of a statement or a notebook: exactly one of the six. |  |
 | `tasks[].dbt.batches` | array of string (nullable) | No |  | 1 to 8 selectors, run in order (`config.batches` as the JSON array text). |  |
 | `tasks[].dbt.project` | string | Yes |  | A directory name under `/opt/dbt/projects` in the tool image. |  |
+| `tasks[].dbt.projectSha256` | string (nullable) | No |  | Lower-case hex SHA-256 of that archive's bytes. |  |
+| `tasks[].dbt.projectVersion` | string (nullable) | No |  | The object version of `<project>.tar.gz` in the group's archive namespace. |  |
 | `tasks[].dbt.select` | string (nullable) | No |  |  |  |
 | `tasks[].dbt.threads` | integer (nullable) | No |  | 1 to 16; omitted is 4. | min 0; format `int32` |
 | `tasks[].dbt.vars` | object (map of string) (nullable) | No |  |  |  |

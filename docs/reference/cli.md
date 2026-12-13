@@ -55,6 +55,7 @@ Sign in once with a code approved in a browser (device flow).
 | `--client-id` | a value | The public client to sign in with (default: stardelt-dev). |
 | `--federated` | — | Sign in with the CI's own token, no browser (a stage's federated client; #57). |
 | `--direct` | — | Send the CI token to Nova itself, no provider exchange (a DeployStage verifies it; needs --federated and --host). |
+| `--client-secret-env` | `NAME` | Sign in as a service principal: --client-id is its client and the environment variable NAME holds its secret (for example STARDELT_CLIENT_SECRET); the secret is never stored. |
 | `--assertion-env` | a value | The environment variable that holds the CI token (default: STARDELT_CI_TOKEN). Default: `STARDELT_CI_TOKEN`. |
 
 ## `stardelt logout`
@@ -417,6 +418,20 @@ Print the agent skill (SKILL.md); with --write DIR install it.
 | --- | --- | --- |
 | `--write` | `DIR` | Write DIR/stardelt/SKILL.md, for example.claude/skills. |
 
+## `stardelt skills`
+
+Install the stardelt skills where a coding agent looks for them.
+
+### `stardelt skills install`
+
+Write the skills and stardelt-for-agents.md into.agents/skills,.claude/skills or.opencode/skills.
+
+| Option | Value | Meaning |
+| --- | --- | --- |
+| `--target` | `agents`, `claude`, `opencode` | The agent's folder (default: agents,.agents/skills). Default: `agents`. |
+| `--dir` | `DIR` | Write into DIR instead of the target's folder under the current directory. |
+| `--agents-md` | `FILE` | Also put stardelt-for-agents.md into FILE (an AGENTS.md) between stardelt markers. |
+
 ## `stardelt notebook`
 
 Work with published notebooks.
@@ -467,6 +482,30 @@ Import a dashboard folder for a bundle's target (the target's databases are rema
 | `--commit` | `SHA` | The commit the bundle was read at, for the provenance stamp. Default: ``. |
 | `--overwrite` | — | Replace a dashboard of the same name. |
 
+### `stardelt dashboards validate`
+
+Check a dashboard file (datasets, charts, layout) offline: no host, no sign-in.
+
+| Argument | Meaning |
+| --- | --- |
+| `FILE` | The dashboard YAML file, for example shop-dashboard.yaml. |
+
+### `stardelt dashboards apply`
+
+Create or update a dashboard in Superset from its file, as you (a second apply updates it).
+
+| Argument | Meaning |
+| --- | --- |
+| `FILE` | The dashboard YAML file, for example shop-dashboard.yaml. |
+
+| Option | Value | Meaning |
+| --- | --- | --- |
+| `--dry-run` | — | Print what would be sent to Superset (Nova checks the file); change nothing. |
+
+### `stardelt dashboards list`
+
+The dashboards Superset shows you, newest change first.
+
 ## `stardelt evals`
 
 The catalog's evals: a question with a known answer, run them or list them.
@@ -487,6 +526,8 @@ Ask every eval, run its answer read-only and record pass or fail.
 | --- | --- | --- |
 | `--catalog` | a value | Catalog to run; omitted, the default one. |
 | `--only` | a value | Run one eval by id. |
+| `--endpoint` | a value | The model endpoint to ask; omitted, Ask's auto choice. |
+| `--mode` | `ask`, `agent`, `sql` | The mode to ask in; omitted, Ask's default. |
 
 ## `stardelt query-log`
 

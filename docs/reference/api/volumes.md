@@ -18,7 +18,7 @@ Operation id `volumes_list`: in Python `client.call("volumes_list", …)`, on th
 
 `GET /api/volumes`: the volumes the signed-in person may use, sorted by name.
 
-The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs. An administrator sees every volume; everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path. Unset cluster connection is 503.
+The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs. An administrator and the catalog's owner group hold `manage`, which includes `read` and `write`; group names match with or without Keycloak's leading `/`; a token without its groups is `403`. Everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path. Unset cluster connection is 503.
 
 **Responses**
 
@@ -28,3 +28,211 @@ The `Volume` resources of the platform namespace that the caller may use, sorted
 | `401` | Not signed in |
 | `502` | The cluster did not answer |
 | `503` | Nova has no cluster connection |
+
+## GET /api/volumes/\{name\}/files/\{path\}
+
+Operation id `volume_files_download`: in Python `client.call("volume_files_download", …)`, on the command line `stardelt api volume_files_download`.
+
+`GET /api/volumes/{name}/files/{*path}`
+
+Download one file from a volume. The gateway decides the served content type from the lower-cased extension (plain text, CSV, JSON and raster images inline; everything else, including HTML, SVG, PDF and unknown types, is a download), sets X-Content-Type-Options: nosniff and a restrictive CSP, and streams the bytes. The stored object's Content-Type is never used.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `download` | query | boolean | No | Force an attachment download |
+| `name` | path | string | Yes | Volume name |
+| `path` | path | string | Yes | File path relative to the volume |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The file bytes |
+| `400` | Bad path |
+| `401` | Not signed in |
+| `403` | No grant or missing verb |
+| `404` | No such volume or file |
+| `409` | External volume |
+| `502` | The volume store did not answer |
+| `503` | Volume storage not configured |
+
+## PUT /api/volumes/\{name\}/files/\{path\}
+
+Operation id `volume_files_upload`: in Python `client.call("volume_files_upload", …)`, on the command line `stardelt api volume_files_upload`.
+
+`PUT /api/volumes/{name}/files/{*path}`
+
+Upload one file (up to 25 MiB, MAX_UPLOAD_BYTES) into a volume. The stored object's content type is always application/octet-stream; the download decides the served type from the name. An existing file is replaced only with overwrite=true (409 file_exists otherwise). Audited as an upload with person, volume, path and size.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | Yes | Volume name |
+| `overwrite` | query | boolean | No | Replace an existing file (default false) |
+| `path` | path | string | Yes | File path relative to the volume |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `201` | The uploaded file |
+| `400` | Bad path |
+| `401` | Not signed in |
+| `403` | No grant or missing verb |
+| `404` | No such volume |
+| `409` | File already exists, or external volume |
+| `413` | Larger than 25 MiB |
+| `502` | The volume store did not answer |
+| `503` | Volume storage not configured |
+
+## DELETE /api/volumes/\{name\}/files/\{path\}
+
+Operation id `volume_files_delete`: in Python `client.call("volume_files_delete", …)`, on the command line `stardelt api volume_files_delete`.
+
+`DELETE /api/volumes/{name}/files/{*path}`
+
+Delete one file from a volume. Audited as a delete with person, volume and path.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | Yes | Volume name |
+| `path` | path | string | Yes | File path relative to the volume |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `204` | Deleted |
+| `400` | Bad path |
+| `401` | Not signed in |
+| `403` | No grant or missing verb |
+| `404` | No such volume or file |
+| `502` | The volume store did not answer |
+| `503` | Volume storage not configured |
+
+## GET /api/volumes/\{name\}/list
+
+Operation id `volume_files_list`: in Python `client.call("volume_files_list", …)`, on the command line `stardelt api volume_files_list`.
+
+`GET /api/volumes/{name}/list`
+
+List the files and folders of one volume. Paths are relative to the volume; the answer never carries the bucket, the volume's storage prefix or a signed URL. At most `limit` entries per page; `nextCursor` continues the listing.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `cursor` | query | string | No | Opaque continuation token |
+| `limit` | query | integer | No | Page size, 1 to 1000 |
+| `name` | path | string | Yes | Volume name |
+| `prefix` | query | string | No | Folder prefix relative to the volume |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The listing |
+| `400` | Bad path, limit or cursor |
+| `401` | Not signed in |
+| `403` | No grant or missing verb |
+| `404` | No such volume |
+| `409` | External volume |
+| `502` | The volume store or cluster did not answer |
+| `503` | Volume storage or cluster not configured |
+
+## POST /api/volumes/\{name\}/presign
+
+Operation id `volume_files_presign`: in Python `client.call("volume_files_presign", …)`, on the command line `stardelt api volume_files_presign`.
+
+`POST /api/volumes/{name}/presign`
+
+Issue a short-lived link for one file that works without a session, for a tool that cannot sign in. The link points at Nova, not at the object store, and carries no object-store credential; it lives 300 s by default and 900 s at most, and a restart ends every link.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | Yes | Volume name |
+
+**Request body**
+
+| Field | Type | Required | Default | Description | Constraints |
+| --- | --- | --- | --- | --- | --- |
+| `expiresIn` | integer (nullable) | No |  |  | format `int64` |
+| `method` | string | Yes |  |  |  |
+| `path` | string | Yes |  |  |  |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The link, on Nova's own host |
+| `400` | Bad path, method or expiry |
+| `401` | Not signed in |
+| `403` | No grant or missing verb |
+| `404` | No such volume |
+| `409` | External volume |
+| `502` | The volume store or cluster did not answer |
+| `503` | Volume storage or cluster not configured |
+
+## GET /api/volumes/\{name\}/presigned/\{token\}
+
+Operation id `volume_files_presigned_download`: in Python `client.call("volume_files_presigned_download", …)`, on the command line `stardelt api volume_files_presigned_download`.
+
+`GET /api/volumes/{name}/presigned/{token}`
+
+Download one file through a short-lived link that works without a session, for a tool that cannot sign in. The link points at Nova, not at the object store, and carries no object-store credential; it lives 900 s at most, and a restart ends every link.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `download` | query | boolean | No | Force an attachment download |
+| `name` | path | string | Yes | Volume name |
+| `token` | path | string | Yes | The HMAC token the presign route issued |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The file bytes |
+| `400` | Bad path |
+| `403` | The link is not valid or has expired |
+| `404` | No such volume or file |
+| `409` | External volume |
+| `502` | The volume store did not answer |
+| `503` | Volume storage not configured |
+
+## PUT /api/volumes/\{name\}/presigned/\{token\}
+
+Operation id `volume_files_presigned_upload`: in Python `client.call("volume_files_presigned_upload", …)`, on the command line `stardelt api volume_files_presigned_upload`.
+
+`PUT /api/volumes/{name}/presigned/{token}`
+
+Upload one file through a short-lived link that works without a session, for a tool that cannot sign in. The link points at Nova, not at the object store, and carries no object-store credential; it lives 900 s at most, and a restart ends every link.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | Yes | Volume name |
+| `overwrite` | query | boolean | No | Replace an existing file (default false) |
+| `token` | path | string | Yes | The HMAC token the presign route issued |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `201` | The uploaded file |
+| `400` | Bad path |
+| `403` | The link is not valid or has expired |
+| `404` | No such volume |
+| `409` | File already exists, or external volume |
+| `413` | Larger than 25 MiB |
+| `502` | The volume store did not answer |
+| `503` | Volume storage not configured |
