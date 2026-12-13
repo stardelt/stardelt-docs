@@ -37,3 +37,4 @@ One agent pod per person: the person's identity-provider subject, their last-kno
 - the agent image is ghcr.io/stardelt/agent, by tag, by digest, or both
 - spec.groups entries are 1 to 64 letters, digits and `.`, `_`, `-`, starting with a letter or digit
 - spec.groups names each group once
+- spec.owner is fixed: the pod acts as the person it was created for

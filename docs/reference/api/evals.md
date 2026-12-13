@@ -74,7 +74,7 @@ Operation id `eval_run_list`: in Python `client.call("eval_run_list", …)`, on 
 
 `GET /api/evals/{id}/runs` — the eval's runs, newest first.
 
-The runs of one eval — one posted answer and its verdict each — newest first. `?limit=` is 1 to 100, 20 by default. Reading a run is reading the eval's history, so the route needs a session like the rest of the API; it answers 404 for an id that is not an eval. Without a state store the route answers 503.
+The runs of one eval — one posted answer and its verdict each, with the mode the answer was given in (`mode` is `ask`, `agent` or `sql`) — newest first. `?limit=` is 1 to 100, 20 by default. Reading a run is reading the eval's history, so the route needs a session like the rest of the API; it answers 404 for an id that is not an eval. Without a state store the route answers 503.
 
 **Parameters**
 
@@ -99,7 +99,7 @@ Operation id `eval_run_create`: in Python `client.call("eval_run_create", …)`,
 
 `POST /api/evals/{id}/runs` — compare one answer and store the verdict, `201` with the row.
 
-Post one answer to an eval — the SQL an agent wrote, the rows it returned, or the runner's own error — and store the verdict: Nova compares it with the eval's `expected` here, never sends the rows to a model. `value` passes for one row of one equal cell (numbers by value); `rows` passes when the two tables are equal as a multiset; `uses` passes when the SQL names every expected `namespace.table`; an `error` fails with its sentence. Only a member of the eval's owner group or an administrator may post one; the caller is recorded as `createdBy`. The reason sentences are the page's text.
+Post one answer to an eval — the SQL an agent wrote, the rows it returned, or the runner's own error — and store the verdict: Nova compares it with the eval's `expected` here, never sends the rows to a model. `value` passes for one row of one equal cell (numbers by value); `rows` passes when the two tables are equal as a multiset; `uses` passes when the SQL names every expected `namespace.table`; an `error` fails with its sentence. `mode` names how the answer was given (`ask`, `agent` or `sql`) and is stored on the run. Only a member of the eval's owner group or an administrator may post one; the caller is recorded as `createdBy`. The reason sentences are the page's text.
 
 **Parameters**
 
@@ -113,6 +113,7 @@ Post one answer to an eval — the SQL an agent wrote, the rows it returned, or 
 | --- | --- | --- | --- | --- | --- |
 | `endpoint` | string (nullable) | No |  | The model endpoint that answered, at most 200 characters. |  |
 | `error` | string (nullable) | No |  | The runner's own failure (Ask refused, the statement errored), at most 2 000 characters. |  |
+| `mode` | string (nullable) | No |  | The mode the answer was given in: `ask`, `agent` or `sql`. |  |
 | `model` | string (nullable) | No |  | The model that wrote the answer, at most 200 characters. |  |
 | `rows` | array of array (nullable) | No |  | The rows the statement returned: 1 to 100 rows of 1 to 50 scalars. |  |
 | `sql` | string (nullable) | No |  | The statement an agent wrote, at most 20 000 characters. |  |
