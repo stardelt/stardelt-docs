@@ -14,10 +14,10 @@ package ([Python](python.md)).
 ## The hosted endpoint
 
 `POST https://<nova host>/mcp` speaks JSON-RPC 2.0 — `initialize`, `tools/list` and `tools/call` — and offers
-read tools; it is **off by default**. Its one client, `stardelt-mcp` in the platform's realm, signs in with
-PKCE from a desktop assistant or the device grant on a command line; it holds no secret, and its tokens carry
-the audience `https://<nova host>/mcp` and the `groups` claim. The assistant's model is its own; a model Nova
-may call is a [model endpoint](./models.md).
+read tools and five write tools; it is **off by default**. Its one client, `stardelt-mcp` in the platform's
+realm, signs in with PKCE from a desktop assistant or the device grant on a command line; it holds no secret,
+and its tokens carry the audience `https://<nova host>/mcp` and the `groups` claim. The assistant's model is its
+own; a model Nova may call is a [model endpoint](./models.md).
 
 ### Turn it on
 
@@ -98,12 +98,15 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `notebook_save` | Publish a notebook of 1 to 200 cell sources as a new immutable version — only a member of the group, needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `group`, `name`, `cells` and `reason` |
 | `dashboards_list` | The dashboards one of your bundles imported: Superset's id, the title, the target, the commit and the export hash the import stamped; takes `bundle` and `ownerGroup` |
 | `dashboard_read` | One dashboard of a bundle you deployed, as the YAML Superset exported: the dashboard, its charts and its datasets; takes `id` (from `dashboards_list`), `bundle` and `ownerGroup` |
+| `superset_dashboards` | The dashboards Superset shows you, as you: id, title, slug, the path to open it, whether it is published, when it changed and its owners; newest change first, at most 100; takes no arguments |
+| `dashboard_apply` | Create or update one Superset dashboard from a dashboard file — datasets, charts (line, bar, pie, table or big_number, at most 24) and a layout; the same slug updates instead of copying; needs `stardelt:write` and a `reason`, and is refused in a production stage; takes `dashboard` and `reason` |
 | `compute_list` | The Spark clusters you may use: owner, size, runtime, the operator's phase and its message while a cluster has failed, and whether you may start or stop it; takes no arguments |
 | `volumes_list` | The volumes you may use: name, catalog, purpose (`data` or `libraries`) and your own verbs on each; it lists no files and no storage paths; takes no arguments |
 | `access_requests_list` | Your own requests for access to a catalog, newest first, at most 50: catalog, group, verbs, reason and whether the request is open or withdrawn; takes no arguments |
 | `destinations_list` | The notification destinations of your groups, newest first: owner group, name, kind and who may see it; the address itself is left out; takes no arguments |
+| `platform_read` | One more read of what you see in Nova, as you, for pages no other tool covers — pipelines, streams, tables and namespaces, lineage, notebooks, volume files, saved queries, the query log, deployments, warehouses, your profile and the platform's version; takes `operation`, its path parameters by name and any query parameters |
 
-Every tool runs as you, with your own grants; all but the four write tools are read-only. An answer is cut at
+Every tool runs as you, with your own grants; all but the five write tools are read-only. An answer is cut at
 20 000 characters, and each call writes one `audit` line — who, which client, which tool, ok or error, how
 long and a SHA-256 of the arguments, never the arguments. `sql_read` and `sql_explain` run one statement and
 nothing else: a write, a second statement or `EXPLAIN ANALYZE` is refused before anything is sent; what it may
@@ -112,7 +115,7 @@ read is still the engine's decision, with your grants. `sql_read` returns at mos
 (`NOVA_MCP_QUERY_TIMEOUT_SECS` or `spec.mcp.queryTimeoutSeconds`, 300 at most). One person may make
 60 `tools/call`s a minute, or gets `429` with `Retry-After` (`NOVA_MCP_CALLS_PER_MINUTE`, 600 at most). Writes
 have their own budget of 20 an hour, refused with `429` and `Retry-After: 3600` (`NOVA_MCP_WRITES_PER_HOUR`,
-1 to 600). Each write carries its `reason` on the audit line, and all four share that write budget.
+1 to 600). Each write carries its `reason` on the audit line, and all five share that write budget.
 
 ### Why a run failed
 
