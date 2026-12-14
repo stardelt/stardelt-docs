@@ -18,7 +18,7 @@ Operation id `pipeline_files_publish`: in Python `client.call("pipeline_files_pu
 
 `POST /api/pipeline-files/{group}/{name}`: store a dbt project archive as one immutable object version a pipeline pins by version and sha256 (`#1894` A).
 
-Publish a dbt project archive (`<project>.tar.gz`, at most 20 MiB) as a new immutable object version in the `notebooks` bucket. Needs a signed-in person whose groups include `{group}` (403 `you are not a member of the group <g>`; administrators are not exempt). `{name}` is a dbt project name (1 to 39 lower-case letters, digits and dashes, starting with a letter) plus `.tar.gz`. `sha256` is the SHA-256 of the stored bytes; a pipeline pins the archive by `objectVersion` and this `sha256`. A 61st publish by one person in an hour is 429. Publishing bytes the newest version already holds stores nothing, uses no slot and writes no audit line: the answer names that version with `unchanged: true`. With `?dryRun=true` the same checks run and nothing is stored, no slot is used and no audit line is written: the answer says `unchanged: true` with the newest version, or `unchanged: false` with an empty `objectVersion` when a publish would store a new one. Unset `NOVA_S3_*` is 503 `notebook storage is not configured`; an S3 that is down or refuses is 502. Each publish that stores a version writes one audit line with group, name, version and size, never content. A version published with an `X-Stardelt-Source` header carries `source`; Nova stores it and does not verify it against a Git server. An archive is never readable outside its group.
+Publish a dbt project archive (`<project>.tar.gz`, at most 20 MiB) as a new immutable object version in the `notebooks` bucket. Needs a signed-in person whose groups include `{group}` (403 `you are not a member of the group <g>`; administrators are not exempt). `{name}` is a dbt project name (1 to 39 lower-case letters, digits and dashes, starting with a letter) plus `.tar.gz`. `sha256` is the SHA-256 of the stored bytes; a pipeline pins the archive by `objectVersion` and this `sha256`. A 61st publish by one person in an hour is 429. Publishing bytes the newest version already holds stores nothing, uses no slot and writes no audit line: the answer names that version with `unchanged: true`. With `?dryRun=true` the same checks run and nothing is stored, no slot is used and no audit line is written: the answer says `unchanged: true` with the newest version, or `unchanged: false` with an empty `objectVersion` when a publish would store a new one. Unset `NOVA_S3_*` is 503 `notebook storage is not configured`; an S3 that is down or refuses is 502. Each publish that stores a version writes one audit line with group, name, version and size, never content. A version published with an `X-Stardelt-Source` header carries `source`; Nova stores it and does not verify it against a Git server. An archive is never readable outside its group. At most two uploads are read at once; another answers 503 at once.
 
 **Parameters**
 
@@ -39,7 +39,7 @@ Publish a dbt project archive (`<project>.tar.gz`, at most 20 MiB) as a new immu
 | `413` | Larger than 20 MiB |
 | `429` | More than 60 publishes in an hour |
 | `502` | The notebook store did not answer |
-| `503` | Notebook storage is not configured |
+| `503` | Notebook storage is not configured, or Nova is receiving other uploads (try again) |
 
 ## DELETE /api/pipeline-files/\{group\}/\{name\}
 
