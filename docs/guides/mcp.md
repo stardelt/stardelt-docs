@@ -105,6 +105,7 @@ in a default token, so ask for it when the client is meant to start runs. Withou
 | `access_requests_list` | Your own requests for access to a catalog, newest first, at most 50: catalog, group, verbs, reason and whether the request is open or withdrawn; takes no arguments |
 | `destinations_list` | The notification destinations of your groups, newest first: owner group, name, kind and who may see it; the address itself is left out; takes no arguments |
 | `platform_read` | One more read of what you see in Nova, as you, for pages no other tool covers — pipelines, streams, tables and namespaces, lineage, notebooks, volume files, saved queries, the query log, deployments, warehouses, your profile and the platform's version; takes `operation`, its path parameters by name and any query parameters |
+| `operation_schema` | The JSON body shape of one of six operations that take a body: `column_description_update`, `metric_definitions_create`, `saved_queries_create`, `saved_queries_share`, `table_freshness_update`, `verified_queries_create`; takes `operation` |
 
 Every tool runs as you, with your own grants; all but the five write tools are read-only. An answer is cut at
 20 000 characters, and each call writes one `audit` line — who, which client, which tool, ok or error, how
