@@ -35,7 +35,7 @@ explains each hop.
 | `identity.mode` | What happens |
 |---|---|
 | `none` (chart default) | No sign-in. Everyone is treated the same. For trying things out behind a port-forward |
-| `platform` | stardelt deploys Keycloak at `id.<baseDomain>` with the `stardelt` realm and its clients. It can also [import people and groups from a customer directory over LDAP](../operations/sign-in#a-customer-directory-ldap) |
+| `platform` | stardelt deploys Keycloak with the `stardelt` realm and its clients. With `ingress.enabled: true` the issuer is `https://id.<baseDomain>/realms/stardelt`; with `ingress.enabled: false` and no override (the default) it is the in-cluster Service `http://keycloak.<namespace>.svc.cluster.local:8080/realms/stardelt`; an administrator who fronts Keycloak with their own ingress sets `identity.issuerUrl` to the https URL ending `/realms/stardelt`. It can also [import people and groups from a customer directory over LDAP](../operations/sign-in#a-customer-directory-ldap) |
 | `external` | You bring the OIDC provider and register the clients yourself |
 
 Switching a running install to sign-in is a values change and a rollout, with no data migration.
@@ -98,7 +98,7 @@ permissions by group.
 | Thing | Value | Notes |
 |---|---|---|
 | Realm | `stardelt` | users, groups and clients; one per platform |
-| Issuer URL | `https://id.<baseDomain>/realms/stardelt` | what every component validates against |
+| Issuer URL | `https://id.<baseDomain>/realms/stardelt` with `ingress.enabled: true`; `http://keycloak.<namespace>.svc.cluster.local:8080/realms/stardelt` with `ingress.enabled: false` and no override (the default); an explicit `identity.issuerUrl` (https, ending `/realms/stardelt`) when an administrator fronts Keycloak with their own ingress | what every component validates against |
 | Nova client | `nova`, confidential | authorization code with PKCE, redirect `https://<nova-host>/api/auth/callback` |
 | Trino client | `trino`, public | bearer tokens for queries |
 | Admin | a member of `stardelt-admins` | group membership is the role |
@@ -297,6 +297,10 @@ permissions by group.
   # Entra: "name": "azure", server_metadata_url = https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration,
   #        client_kwargs = {"scope": "openid email profile", "verify_signature": True}; mapping keys are app-role values.
   ```
+
+  The `api_base_url` and `server_metadata_url` above are public URLs for a client that can reach
+  `id.<baseDomain>`; an in-cluster client reads `issuerUrl` and `tokenEndpointInCluster` from
+  ConfigMap `stardelt-identity`.
 
   Redirect URI: `https://superset.<baseDomain>/oauth-authorized/<provider>`, with `keycloak` or
   `azure` as the provider name. Combining `server_metadata_url` with FAB's built-in `keycloak` and
