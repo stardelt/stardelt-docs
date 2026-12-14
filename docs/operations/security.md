@@ -211,7 +211,7 @@ Never paste a Secret value into an issue, a log or a chat.
 | `superset-secret-key` | `secret-key` | `scripts/app-secrets.sh` / chart | Superset pods | invalidates sessions and stored database passwords |
 | `superset-admin` | `username`, `password`, `firstname`, `lastname`, `email` | same | Superset init job | the init job only creates the user once: reset the password inside Superset |
 | `airflow-fernet-key` | `fernet-key` | same | Airflow pods | a new Fernet key makes stored connection passwords unreadable: re-enter them |
-| `airflow-webserver-key`, `airflow-jwt-secret` | `webserver-secret-key`, `api-secret-key`; `jwt-secret` | same | Airflow pods | invalidates sessions and API tokens |
+| `airflow-webserver-key`, `airflow-jwt-secret` | `webserver-secret-key`, `api-secret-key`; `jwt-secret` | same | Airflow pods | invalidates sessions and API tokens. The JWT key also signs task tokens: restart `airflow-api-server` and `airflow-scheduler` **together**, or every task fails with `Invalid auth token: Signature verification failed` |
 | `airflow-admin` | `username`, `password` | same | Airflow create-user job | the job only creates the user once: reset it in the Airflow UI |
 | `*-pg-app` (CNPG) | `username`, `password` | CloudNative-PG | Lakekeeper, Keycloak | managed by the operator; rotate with its documentation |
 
