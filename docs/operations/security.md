@@ -35,6 +35,20 @@ To report a vulnerability, follow [the security policy](https://github.com/stard
 3. **With sign-in on, Trino accepts authenticated HTTPS only, inside the cluster too.** A pod cannot
    claim another user's name. Clients trust the platform's CA bundle.
 
+### The engine's native UI
+
+The engine's own web UI is for platform administrators; everyone else uses Nova's query log. It is
+not published — `https://trino.<baseDomain>/ui/` answers `404` — so an administrator reaches it with
+a port-forward:
+
+```console
+$ kubectl -n stardelt port-forward svc/trino 8443:8443
+```
+
+Open `https://localhost:8443/ui/` and sign in with the platform account. On an install without
+sign-in (the default chart and core installs), forward `8080:8080` and open
+`http://localhost:8080/ui/` instead.
+
 ## Who may read what
 
 Groups in the identity provider are the only source of roles. What enforces them depends on how you
