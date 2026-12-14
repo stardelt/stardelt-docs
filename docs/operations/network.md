@@ -77,7 +77,7 @@ Only the ingress controller is exposed from outside the cluster. Expose nothing 
 
 - The Kubernetes API server is not public.
 - The kubelet port is not public.
-- A firewall or a tunnel sits in front of the ingress.
+- A firewall or a tunnel sits in front of the ingress ([how to put a tunnel or proxy in front](./edge)).
 - The admin interfaces sign in through the identity provider.
 
 ## Check it
