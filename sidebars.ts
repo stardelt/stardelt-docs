@@ -48,6 +48,7 @@ const sidebars: SidebarsConfig = {
     cat('Keep it running', ['operations/backups', 'operations/checks', 'operations/monitoring', 'operations/troubleshooting']),
     'operations/security',
     'operations/network',
+    'operations/edge',
     'operations/secret-stores',
   ],
   reference: [
