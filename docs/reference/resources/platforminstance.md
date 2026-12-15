@@ -30,7 +30,7 @@ A stardelt platform instance.
 | `spec.identity.clients{}.clientSecretRef.key` | string | No | `client-secret` |  | min 1, max 253 |
 | `spec.identity.clients{}.clientSecretRef.name` | string | Yes |  |  | min 1, max 253; pattern `^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$` |
 | `spec.identity.groupClaim` | string (nullable) | No |  | Name of the token claim that carries group (or role) names. Defaults to `roles` for `entra` and `groups` otherwise. |  |
-| `spec.identity.issuerUrl` | string (nullable) | No |  | OIDC issuer URL, `https://` only. Required for `external`; for `platform` it is derived from `baseDomain` and must be left out. |  |
+| `spec.identity.issuerUrl` | string (nullable) | No |  | OIDC issuer URL, `https://` only. Required for `external`, where it is the provider's issuer. Optional for `platform`: set it when an ingress the operator does not manage fronts Keycloak. It must end in `/realms/stardelt`, which is split off for `KC_HOSTNAME`. Left out, `platform` derives the issuer: `https://id.<baseDomain>` with `ingress.enabled`, else the in-cluster Service `http://keycloak.<namespace>.svc.cluster.local:8080`. |  |
 | `spec.identity.jwksUri` | string (nullable) | No |  | `external` only: the provider's JWKS URL — `jwks_uri` in `<issuerUrl>/.well-known/openid-configuration`. Required for `external`: Envoy cannot discover it, and the operator does not fetch a customer's discovery document. A `platform` instance derives it from the Keycloak it deploys and must leave it out. | min 1, max 512; pattern `^https://\S+$` |
 | `spec.identity.ldap` | object (nullable) | No |  | `platform` only: a directory the platform-IdP imports people and groups from, through Keycloak's read-only LDAP federation. |  |
 | `spec.identity.ldap.bindSecretRef` | object | Yes |  | The Secret with the bind DN and its password; never the values themselves. |  |
@@ -120,7 +120,6 @@ A stardelt platform instance.
 ## Validation rules
 
 - identity.mode external needs identity.issuerUrl, an https:// URL
-- identity.mode platform derives the issuer from baseDomain; leave identity.issuerUrl out
 - identity.mode platform derives the token endpoint from the issuer; leave identity.tokenEndpoint out
 - identity.tokenEndpointCidrs is for an external provider only; leave it out
 - identity needs baseDomain (the application hosts and redirect addresses are built from it)
@@ -137,6 +136,7 @@ A stardelt platform instance.
 - mcp.auditRetentionDays is from 0 to 3650 (0 keeps the rows)
 - platform mode creates its own clients: leave provider, apiAudience and clients out
 - external mode needs issuerUrl
+- identity.issuerUrl must be an https:// URL
 - external mode needs tokenEndpoint
 - external mode needs jwksUri
 - external mode needs apiAudience
