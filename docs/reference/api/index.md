@@ -19,7 +19,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/access-requests](access-requests.md) | 4 |
 | [/api/admin](admin.md) | 1 |
 | [/api/agent-calls](agent-calls.md) | 1 |
-| [/api/ask](ask.md) | 13 |
+| [/api/ask](ask.md) | 15 |
 | [/api/auth](auth.md) | 1 |
 | [/api/catalog](catalog.md) | 24 |
 | [/api/compute](compute.md) | 4 |

@@ -317,13 +317,50 @@ Keeps one of the caller's own conversations (`pinned: true`) or lets it fall off
 | `500` | The conversation was not pinned |
 | `503` | No state store |
 
+## GET /api/ask/runs
+
+Operation id `ask_runs_list`: in Python `client.call("ask_runs_list", …)`, on the command line `stardelt api ask_runs_list`.
+
+`GET /api/ask/runs` — the caller's running and recently finished Agent runs.
+
+The caller's own Agent runs still running and those that ended in the last 10 minutes, newest `startedAt` first. Each carries its id, conversation (`null` until known), question cut at 120 characters, `state` (`running`, `answered`, `failed` or `interrupted`), start and end times in UTC and its `stepCount`. Nobody else's runs are listed. A person may have at most three running Agent questions at once: the fourth `POST /api/ask/stream` is a `429` `three Agent questions are already running; wait for one to finish`. Finished runs are kept for 10 minutes in this process's memory. Every answer carries `Cache-Control: no-store`.
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The caller's running and recently finished runs, newest first |
+| `401` | Not signed in |
+
+## GET /api/ask/runs/\{id\}/events
+
+Operation id `ask_run_events`: in Python `client.call("ask_run_events", …)`, on the command line `stardelt api ask_run_events`.
+
+`GET /api/ask/runs/{id}/events` — reattach to one run as SSE.
+
+Reattaches to one of the caller's own Agent runs as a `text/event-stream`: it first emits every event the run has recorded in order — `step` with one `AskStep`, then the terminal `answer` with the `AskAnswer` or `error` with `{"error": ..., "status": ...}` — then live events until the terminal one, and closes. A finished run replays its recorded events and closes; there is no `run` event on reattach. A missing id, an expired run (kept 10 minutes after it ended) and another person's run all answer `404` `{"error":"no such Agent run"}`. A keep-alive comment goes out every 15 seconds and every answer carries `Cache-Control: no-store`.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `id` | path | string | Yes | The run id, from POST /api/ask/stream's first `run` event or GET /api/ask/runs |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The recorded events in order, then live events, ending after the terminal event |
+| `401` | Not signed in |
+| `404` | No such Agent run belongs to the caller |
+
 ## POST /api/ask/stream
 
 Operation id `ask_stream`: in Python `client.call("ask_stream", …)`, on the command line `stardelt api ask_stream`.
 
 The same question as `/api/ask`, answered as it happens: the body is `/api/ask`'s, and the answer is `text/event-stream`:
 
-The same question as `/api/ask`, with the same body and the same answer, as a `text/event-stream`: one `step` event — one `AskStep`, exactly as the answer's `steps` carries it — the moment a tool call of an agent answer returned; then one `answer` event with the `AskAnswer` that `/api/ask` would answer; or one `error` event, `{"error": "<sentence>", "status": <code>}`, in place of the `answer` when the question is refused or the model does not answer (the status is the one `/api/ask` would answer with). A keep-alive comment every 15 s. Every answer carries `Cache-Control: no-store`, and the rules of `/api/ask` — metadata only, the endpoint's URL and key never leaving the call — hold unchanged.
+The same question as `/api/ask`, with the same body and the same answer, as a `text/event-stream`: one `step` event — one `AskStep`, exactly as the answer's `steps` carries it — the moment a tool call of an agent answer returned; then one `answer` event with the `AskAnswer` that `/api/ask` would answer; or one `error` event, `{"error": "<sentence>", "status": <code>}`, in place of the `answer` when the question is refused or the model does not answer (the status is the one `/api/ask` would answer with). The first event is `run`, `{"id": "...", "conversation": <request.conversation or null>, "startedAt": "<RFC3339 UTC seconds>"}`. A person may have at most three running Agent questions at once: a fourth answers `429` `{"error":"three Agent questions are already running; wait for one to finish"}` without opening a stream. A keep-alive comment every 15 s. Every answer carries `Cache-Control: no-store`, and the rules of `/api/ask` — metadata only, the endpoint's URL and key never leaving the call — hold unchanged.
 
 **Parameters**
 
@@ -354,5 +391,6 @@ The same question as `/api/ask`, with the same body and the same answer, as a `t
 
 | Code | Description |
 | --- | --- |
-| `200` | `step` events as the tools return, then one `answer` event or one `error` event |
+| `200` | One `run` event, `step` events as the tools return, then one `answer` event or one `error` event |
 | `401` | Not signed in |
+| `429` | The caller already has three running Agent questions |
