@@ -270,9 +270,65 @@ or in an earlier task); the watermark is the newest `updated_at` already copied.
 (see "Rotate and delete" above). Deleting the connection removes the catalog at the engine's
 next restart.
 
-**Limits** — PostgreSQL only; read-only; one database per connection; the database sees the
-connection's user for every reader; only on installs where people sign in through the
-platform's identity provider.
+**Limits** — PostgreSQL only in this section; an external Iceberg REST catalog is the next
+section; read-only; one database per connection; the database sees the connection's user for every
+reader; only on installs where people sign in through the platform's identity provider.
+
+## Read an external Iceberg REST catalog from SQL
+
+A group `iceberg-rest` connection marked `readableAsCatalog` becomes a read-only engine catalog
+`src_<name>` (dashes become underscores) for its owner group. Members of the owner group and that
+group's pipelines may read it; everyone else is refused. Nothing can write to it. It exists only on
+installs where people sign in through the platform's identity provider.
+
+**Create it** — on **Connections** → **New connection**, type **Iceberg REST catalog**, scope
+**Group**: fill Catalog URI and Warehouse, then the OAuth token URL (required for Client
+credentials) and OAuth scope, and choose **Bearer token** or **Client credentials**; as an
+administrator, tick **Readable from SQL**. With the CLI:
+
+```bash
+stardelt api connections_create --body @- <<'JSON'
+{"name": "prod-catalog", "type": "iceberg-rest", "scope": "group", "ownerGroup": "analytics",
+ "config": {"uri": "https://catalog.example.com/api/catalog", "warehouse": "prod",
+            "oauth2ServerUri": "https://catalog.example.com/api/catalog/v1/oauth/tokens",
+            "oauth2Scope": "PRINCIPAL_ROLE:ALL"},
+ "secret": {"clientId": "reader", "clientSecret": "…"},
+ "readableAsCatalog": true}
+JSON
+```
+
+Use `"secret": {"token": "…"}` instead of `clientId`/`clientSecret` for a static bearer token (it
+wins when both are present); reading from standard input keeps the secret out of shell history and
+files.
+
+**Wait for the catalog** — the engine restarts to load it, which takes a few minutes; then
+`stardelt sql "SHOW SCHEMAS FROM src_prod_catalog"` lists the remote catalog's schemas. See the
+[SQL editor](./sql-editor).
+
+**Read and copy** — a query reads the remote catalog directly:
+
+```sql
+SELECT * FROM src_prod_catalog.public.events LIMIT 10
+```
+
+A scheduled `sql` task copies a table the same way as in the PostgreSQL section; see
+[Schedule SQL and notebooks](./schedule).
+
+**The remote catalog's rules**:
+
+- The remote must vend storage credentials or sign its own requests: stardelt keeps no remote S3
+  keys, so a remote that vends nothing fails with an S3 403.
+- Reads go directly to the remote endpoint.
+- A remote outage is bounded by a 5 s connect timeout, a 10 s socket timeout and one retry.
+- Credential rotation or a settings change takes the next engine restart.
+- A static bearer token wins over client credentials.
+
+**Change or remove it** — the flag cannot be edited: delete the connection and create it again.
+Deleting it removes the catalog at the engine's next restart.
+
+**Limits** — read-only (writes refused); Trino only today (Spark sessions do not see `src_<name>`
+yet); one catalog per connection; owner-group scope only; only where platform identity sign-in is
+on; the remote catalog must vend credentials.
 
 ## When it does not work
 
@@ -290,6 +346,8 @@ platform's identity provider.
 | `no connection '…' that you may read.` | Notebook | The name is wrong, the connection is not yours, or it is managed. | Check the name on the Connections page. |
 | `'…' exists in more than one place (…); pass group=... or scope=... to choose.` | Notebook | The same name exists in your personal connections and in a group. | Pass `scope="personal"` or `group="<group>"`. |
 | `scope must be 'personal' or 'group' (managed connections are not revealed).` | Notebook | You asked for a managed connection; notebooks cannot read one. | Use a personal or group connection. |
+| `an iceberg-rest connection needs the settings uri and warehouse and the secret field token, or clientId and clientSecret with the setting oauth2ServerUri` | Nova (400) | An Iceberg REST connection is missing a required setting or secret combination. | Fill Catalog URI and Warehouse and choose Bearer token or Client credentials with an OAuth token URL. |
+| `readableAsCatalog needs a group postgresql connection with config.database, or a group iceberg-rest connection with config.uri and config.warehouse` | Nova (400) | The readable-catalog flag was sent without the shape it needs. | Use a **Group** connection with `uri` and `warehouse` filled; only an administrator may tick **Readable from SQL**. |
 
 ## Not available yet
 
@@ -300,5 +358,9 @@ platform's identity provider.
 - **Spark notebooks.** A Spark session receives no values; `stardelt.connection()` is for the Python
   kernel.
 - **Managed connections.** Connection tests are not built; a managed connection cannot be read
-  from SQL (only a group PostgreSQL connection can, see [Read a PostgreSQL database from
-  SQL](#read-a-postgresql-database-from-sql)).
+  from SQL (only a group PostgreSQL or Iceberg REST connection can, see [Read a PostgreSQL
+  database from SQL](#read-a-postgresql-database-from-sql) and [Read an external Iceberg REST
+  catalog from SQL](#read-an-external-iceberg-rest-catalog-from-sql)).
+- **Writes to an external catalog.** `src_<name>` is read-only and Spark sessions do not see
+  `src_<name>` yet (see [Read an external Iceberg REST catalog from
+  SQL](#read-an-external-iceberg-rest-catalog-from-sql)).
