@@ -33,6 +33,15 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 | `spec.schedule.cron` | string | Yes |  | Five-field cron expression, for example `0 3 * * *`. | min 9, max 100 |
 | `spec.schedule.timezone` | string (nullable) | No |  | IANA time zone name, for example `Europe/Berlin`. Absent means UTC. |  |
 | `spec.tasks` | array of object | Yes |  | Tasks of the pipeline; at least one, at most 30. | min 1, max 30 |
+| `spec.tasks[].agent` | object (nullable) | No |  | An `agent` task's agent block: goal, image, model, tools and budget. Present only on a `kind: agent` task. |  |
+| `spec.tasks[].agent.budget` | object | Yes |  | The hard ceilings of the task. |  |
+| `spec.tasks[].agent.budget.maxMinutes` | integer | Yes |  | Longest the task may run, in minutes, 1 to 1440. | min 1, max 1440; format `int32` |
+| `spec.tasks[].agent.budget.maxModelTokens` | integer | Yes |  | Most model tokens the task may use, 1 to 10000000. | min 1, max 10000000; format `int32` |
+| `spec.tasks[].agent.budget.maxToolCalls` | integer | Yes |  | Most tool calls the task may make, 1 to 1000. | min 1, max 1000; format `int32` |
+| `spec.tasks[].agent.goal` | string | Yes |  | What the agent is asked to do, 1 to 4000 characters. | min 1, max 4000 |
+| `spec.tasks[].agent.image` | string | No | `default` | `default` (the platform-built image) or `ghcr.io/stardelt/agent`, by tag, by digest or both. | min 1, max 512 |
+| `spec.tasks[].agent.model` | string | No | `default` | `default` (the calling group's default `ModelEndpoint`) or a `ModelEndpoint` name. | min 1, max 63 |
+| `spec.tasks[].agent.tools` | array of string | No |  | The tools the agent may use; absent or empty means all five defaults. | max 16 |
 | `spec.tasks[].checks` | array of object | No |  | A `quality` task's assertions; empty on every other kind. | max 50 |
 | `spec.tasks[].checks[].name` | string | Yes |  | Unique within the task; the run page names the check by it. | min 1, max 63; pattern `^[A-Za-z0-9][A-Za-z0-9_-]*$` |
 | `spec.tasks[].checks[].severity` | string | No | `error` | `error` fails the run; `warn` records the rows and lets the run publish. | `error`, `warn` |
@@ -42,7 +51,7 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 | `spec.tasks[].dependsOn` | array of string | No |  | Names of the tasks that must succeed first. | max 8 |
 | `spec.tasks[].files` | object (map of string) | No |  | The graph's files for a `spark-pipeline` task: relative path to text, `spark-pipeline.yml` and its sources. Empty on every other kind. The loader caps one file at 64 KiB and a whole graph at 256 KiB; the schema caps the count and each file's length. | max 64 |
 | `spec.tasks[].fullRefresh` | array of string | No |  | Datasets to rebuild from scratch on every run; only a `spark-pipeline` task. | max 32 |
-| `spec.tasks[].kind` | string | Yes |  | What a pipeline task does — the task contract behind `Pipeline`. `sql`, `notebook` (scheduled jobs phases J0 and J1), `python` (a published `.py` file), `dbt`, `quality` and `spark-pipeline` run today. | `sql`, `notebook`, `python`, `dbt`, `quality`, `spark-pipeline` |
+| `spec.tasks[].kind` | string | Yes |  | What a pipeline task does — the task contract behind `Pipeline`. `sql`, `notebook` (scheduled jobs phases J0 and J1), `python` (a published `.py` file), `dbt`, `quality` and `spark-pipeline` run today; `agent` declares its contract here and runs in a later slice. | `sql`, `notebook`, `python`, `dbt`, `quality`, `spark-pipeline`, `agent` |
 | `spec.tasks[].name` | string | Yes |  | Unique within the pipeline; becomes the task id in the engine. | min 1, max 63; pattern `^[A-Za-z0-9][A-Za-z0-9_-]*$` |
 | `spec.tasks[].project` | string (nullable) | No |  | The declared graph a `spark-pipeline` task runs: a directory of the bundle that holds `spark-pipeline.yml` and its sources. Absent on every other kind. | min 1, max 128; pattern `^[A-Za-z0-9][A-Za-z0-9._/-]*$` |
 | `spec.tasks[].refresh` | string (nullable) | No |  | `incremental` (the default) or `full`; only a `spark-pipeline` task. | `incremental`, `full`, `null` |
@@ -100,3 +109,9 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 - only a spark-pipeline task sets refresh
 - only a spark-pipeline task sets fullRefresh
 - a spark-pipeline task sets refresh: full or fullRefresh, not both
+- an agent task needs an agent block
+- only an agent task has an agent block
+- an agent task cannot name a connection: its pod reaches only Nova
+- an agent image is `default` or ghcr.io/stardelt/agent, by tag, by digest, or both
+- an agent model is `default` or the name of a ModelEndpoint
+- an agent task names each tool once
