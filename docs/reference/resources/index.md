@@ -22,7 +22,9 @@ Every custom resource the operator serves, generated from the JSON Schemas it pu
 | [ModelEndpoint](./modelendpoint.md) | The customer's own OpenAI-compatible model endpoint: URL, model, key, where it runs, what it is for and how much each group may use. |
 | [Pipeline](./pipeline.md) | A pipeline: tasks with dependencies and an optional schedule, run on one engine. |
 | [PlatformInstance](./platforminstance.md) | A stardelt platform instance. |
+| [Recipient](./recipient.md) | One external recipient of shared tables: display name, managing group, expiry and an optional IP allow-list; Nova issues its Delta Sharing profile once and stores the token hashed. The resource is validated, nothing serves it yet. |
 | [ServicePrincipal](./serviceprincipal.md) | A non-human identity (client credentials) for pipelines, maintenance and collectors. |
+| [Share](./share.md) | One share of tables: catalog.schema.table names and the Recipient resources allowed to read them, for the Delta Sharing protocol and Iceberg REST recipients. The resource is validated, nothing serves it yet. |
 | [SparkCluster](./sparkcluster.md) | Spark compute for the platform, a team or one person: size, runtime, settings; started by hand, stopped when idle. |
 | [SqlWarehouse](./sqlwarehouse.md) | A compute class for SQL: size, caps and the groups that may use it. |
 | [StreamApp](./streamapp.md) | A streaming app: a Kafka topic in, an Iceberg table out. |
