@@ -267,12 +267,72 @@
         }
       }
     },
+    "/api/admin/agent-evals/run": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`POST /api/admin/agent-evals/run`: start one suite run now; administrator-only.",
+        "description": "Start one Agent eval suite run now instead of waiting for the nightly 05:00 UTC tick: the six fixed tasks against every ready Agent-mode endpoint in a fresh `agent_eval_<YYYYMMDD>` sandbox namespace that is dropped after the run, scored on API facts and stored per endpoint, task and day. Administrator-only (the administrator gate is `main`'s, so a non-administrator answers 403). Answers `202 {\"started\":true}` with `Cache-Control: no-store`, `409` while a run is in progress, or `503` when the three `NOVA_AGENT_EVAL_*` credentials are not configured or when Nova has no database, cluster connection or MCP endpoint.",
+        "operationId": "admin_agent_evals_run",
+        "responses": {
+          "202": {
+            "description": "One run was started in the background",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An agent eval run is already in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Agent evals are not configured, or Nova lacks a database, cluster connection or MCP endpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogs": {
       "get": {
         "tags": [
           "internal"
         ],
-        "description": "Every `Catalog` of the platform namespace, ordered bronze, silver, gold, then the rest alphabetically (`layer`: the `stardelt.io/layer` label, else the catalog's own name; `environment`: `production` when the resource carries `stardelt.io/environment: production`, absent otherwise): identity, owner, managed access, the storage key prefix, phase and the grants and conditions the access-sync job last wrote. Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. The write is `PUT /api/admin/catalogs/{name}/access`; this route never changes anything. A catalog the job has not observed yet answers `phase: \"Unknown\"` with no conditions. Without a cluster connection (a local run) the answer is an empty list. Answers `Cache-Control: no-store`.",
+        "description": "Every `Catalog` of the platform namespace, ordered by the configured layer order (`NOVA_CATALOG_LAYERS`, default bronze, silver, gold), then the rest alphabetically (`layer`: the `stardelt.io/layer` label, else the catalog's own name; `environment`: `production` when the resource carries `stardelt.io/environment: production`, absent otherwise): identity, owner, managed access, the storage key prefix, phase and the grants and conditions the access-sync job last wrote. Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. The write is `PUT /api/admin/catalogs/{name}/access`; this route never changes anything. A catalog the job has not observed yet answers `phase: \"Unknown\"` with no conditions. Without a cluster connection (a local run) the answer is an empty list. Answers `Cache-Control: no-store`.",
         "operationId": "admin_catalogs_list",
         "responses": {
           "200": {
@@ -1053,6 +1113,69 @@
           },
           "401": {
             "description": "No session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nova has no state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-evals": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`GET /api/agent-evals`: the latest (or requested) day's scores and regressions.",
+        "description": "Scores of the nightly Agent eval suite (05:00 UTC): the six fixed tasks against every ready Agent-mode model endpoint in a fresh sandbox namespace that is dropped after the run, scored on API facts and stored one row per endpoint, task and UTC day. Absent `day` picks the newest stored day; an explicit day must be `YYYY-MM-DD`. Each endpoint carries its tasks in the fixed order, its `passed` and `total` counts, and the one-line API-fact `detail`. `regressions` names every task that passed on the newest day before the requested one and failed on the requested day, sorted by endpoint then task. Before the first run the answer is `{\"day\":null,\"results\":[],\"regressions\":[]}`. Answers `Cache-Control: no-store`. Without a state store the answer is 503.",
+        "operationId": "agent_evals_list",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "description": "The UTC day as YYYY-MM-DD; absent picks the newest stored day",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The day's scores and regressions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentEvalsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "day is not YYYY-MM-DD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {
@@ -2621,7 +2744,7 @@
         "tags": [
           "public"
         ],
-        "description": "The catalogs the caller may browse, each with its Lakekeeper warehouse id and its medallion layer when it has one, plus the catalog a request without `?catalog=` uses. Its `owner` is `spec.owner` of the catalog's `Catalog` resource and `description` is `spec.description` (null without a resource); `grants` is `spec.grants` in declared order — one group and one verb (`browse`, `select`, `write`, `create`, `manage`) each — and empty when the catalog declares none, so a member can see whose data it is and which groups may read or write it. The order is bronze, silver, gold first (in that order), then the rest alphabetically; `layer` is `stardelt.io/layer` from the catalog's `Catalog` resource, else the catalog's own name when that is `bronze`, `silver` or `gold`, and absent otherwise; `environment` is `production` when the resource carries `stardelt.io/environment: production`, and absent otherwise. The list is what the engine's `SHOW CATALOGS` shows the caller (through the caller's own token), minus the engine's own catalogs (`system`, `information_schema`, `memory`, `tpch`, `tpcds`, `jmx`); it is cached for 30 s (the layer for 60 s; the owner and grants are read on every request). Every other `/api/catalog/*` route takes the same `?catalog=`; a catalog the caller may not browse answers 403 there and is never proxied. Empty when no catalog is open to the caller.",
+        "description": "The catalogs the caller may browse, each with its Lakekeeper warehouse id and its medallion layer when it has one, plus the catalog a request without `?catalog=` uses. Its `owner` is `spec.owner` of the catalog's `Catalog` resource and `description` is `spec.description` (null without a resource); `grants` is `spec.grants` in declared order — one group and one verb (`browse`, `select`, `write`, `create`, `manage`) each — and empty when the catalog declares none, so a member can see whose data it is and which groups may read or write it. The order is the configured layer order (`NOVA_CATALOG_LAYERS`, default bronze, silver, gold) first (in that order), then the rest alphabetically; `layer` is `stardelt.io/layer` from the catalog's `Catalog` resource, else the catalog's own name when that is a configured layer, and absent otherwise; `layers` is the configured layer order (`NOVA_CATALOG_LAYERS`), empty when layers are off; `environment` is `production` when the resource carries `stardelt.io/environment: production`, and absent otherwise. The list is what the engine's `SHOW CATALOGS` shows the caller (through the caller's own token), minus the engine's own catalogs (`system`, `information_schema`, `memory`, `tpch`, `tpcds`, `jmx`) and the operator's Trino-only `src_*` source catalogs (which have no Lakekeeper warehouse); it is cached for 30 s (the layer for 60 s; the owner and grants are read on every request). Every other `/api/catalog/*` route takes the same `?catalog=`; a catalog the caller may not browse answers 403 there and is never proxied. Empty when no catalog is open to the caller.",
         "operationId": "catalogs_list",
         "responses": {
           "200": {
@@ -2951,7 +3074,7 @@
         "tags": [
           "public"
         ],
-        "description": "What is in each catalog the caller may browse: schemas, tables, rows, bytes on the object store and the newest commit, plus the sums. Rows are ordered bronze, silver, gold first, then by name, and carry `layer` when the catalog is one of the three (the `stardelt.io/layer` label, else the catalog's own name). The catalog list is the caller's own `SHOW CATALOGS` (`GET /api/catalog/catalogs`); a catalog the caller may not browse is never read and never appears. The numbers come from the catalog's Iceberg metadata (the current snapshot's `total-records` and `total-files-size`), so the endpoint runs no query, and they are read in the background every five minutes (`NOVA_METRICS_REFRESH_SECS`): a request answers from the last numbers at once, whatever their age, and `updatedAt` says when they were read. A catalog with no numbers yet is answered with zeros and `pending: true` while one background scan reads it; `totals` leave pending rows out. At most 200 tables per catalog are loaded: `truncated` says the rows and bytes are a sample while `tables` stays exact. A catalog whose scan failed keeps its last numbers and carries an `error` sentence (zeros for one that never answered); only an unreachable engine or catalog fails the request with 502. 403 when no catalog is open to the caller. Never cached by the client.",
+        "description": "What is in each catalog the caller may browse: schemas, tables, rows, bytes on the object store and the newest commit, plus the sums. Rows are ordered by the configured layer order (`NOVA_CATALOG_LAYERS`, default bronze, silver, gold) first, then by name, and carry `layer` when the catalog is a configured layer (the `stardelt.io/layer` label, else the catalog's own name). The catalog list is the caller's own `SHOW CATALOGS` (`GET /api/catalog/catalogs`); a catalog the caller may not browse is never read and never appears. The numbers come from the catalog's Iceberg metadata (the current snapshot's `total-records` and `total-files-size`), so the endpoint runs no query, and they are read in the background every five minutes (`NOVA_METRICS_REFRESH_SECS`): a request answers from the last numbers at once, whatever their age, and `updatedAt` says when they were read. A catalog with no numbers yet is answered with zeros and `pending: true` while one background scan reads it; `totals` leave pending rows out. At most 200 tables per catalog are loaded: `truncated` says the rows and bytes are a sample while `tables` stays exact. A catalog whose scan failed keeps its last numbers and carries an `error` sentence (zeros for one that never answered); only an unreachable engine or catalog fails the request with 502. 403 when no catalog is open to the caller. Never cached by the client.",
         "operationId": "catalog_metrics_get",
         "responses": {
           "200": {
@@ -13223,6 +13346,61 @@
         }
       }
     },
+    "/api/recipients": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`GET /api/recipients`: the `Recipient` resources the signed-in person may see, sorted by\nname.",
+        "description": "The `Recipient` resources of the platform namespace that the signed-in person may see, sorted by name: every Recipient for an administrator, and for anyone else only those whose `spec.ownerGroup` is one of their groups. The answer never carries a token, a digest or a secret. Unset cluster connection is 503; a cluster that fails is 502.",
+        "operationId": "recipients_list",
+        "responses": {
+          "200": {
+            "description": "The recipients the caller may see",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipientView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The cluster did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nova has no cluster connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs": {
       "get": {
         "tags": [
@@ -13965,6 +14143,61 @@
           },
           "503": {
             "description": "The state store is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shares": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`GET /api/shares`: the `Share` resources the signed-in person may see, sorted by name.",
+        "description": "The `Share` resources of the platform namespace that the signed-in person may see, sorted by name: every Share for an administrator, and for anyone else only those whose `spec.ownerGroup` is one of their groups. The answer never carries a token, a digest or a secret. Unset cluster connection is 503; a cluster that fails is 502.",
+        "operationId": "shares_list",
+        "responses": {
+          "200": {
+            "description": "The shares the caller may see",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The cluster did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nova has no cluster connection",
             "content": {
               "application/json": {
                 "schema": {
@@ -16665,7 +16898,7 @@
               "string",
               "null"
             ],
-            "description": "The medallion layer (`bronze`, `silver`, `gold`) from the `stardelt.io/layer` label\nor the catalog's own name; absent for every other catalog (stardelt-nova#109)."
+            "description": "A medallion layer (configured layer order, `NOVA_CATALOG_LAYERS`, default bronze,\nsilver, gold) from the `stardelt.io/layer` label or the catalog's own name; absent\nfor every other catalog (stardelt-nova#109)."
           },
           "maintenance": {
             "oneOf": [
@@ -16754,6 +16987,117 @@
           }
         },
         "additionalProperties": false
+      },
+      "AgentEvalEndpointResult": {
+        "type": "object",
+        "required": [
+          "endpoint",
+          "model",
+          "passed",
+          "total",
+          "tasks"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentEvalTaskResult"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "AgentEvalRegression": {
+        "type": "object",
+        "required": [
+          "endpoint",
+          "task",
+          "passedOn",
+          "failedOn"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "failedOn": {
+            "type": "string",
+            "description": "The requested day on which it failed."
+          },
+          "passedOn": {
+            "type": "string",
+            "description": "The earlier day on which the task passed."
+          },
+          "task": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentEvalTaskResult": {
+        "type": "object",
+        "required": [
+          "task",
+          "passed",
+          "detail",
+          "createdAt"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "description": "When the row was last written, RFC 3339 UTC."
+          },
+          "detail": {
+            "type": "string",
+            "description": "One line saying what the API facts showed."
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "task": {
+            "type": "string",
+            "description": "One of the six fixed task names."
+          }
+        }
+      },
+      "AgentEvalsResponse": {
+        "type": "object",
+        "required": [
+          "results",
+          "regressions"
+        ],
+        "properties": {
+          "day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The UTC day these rows describe; `null` when the table is empty."
+          },
+          "regressions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentEvalRegression"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentEvalEndpointResult"
+            }
+          }
+        }
       },
       "AgentPlan": {
         "type": "object",
@@ -18315,7 +18659,7 @@
               "string",
               "null"
             ],
-            "description": "`bronze`, `silver` or `gold` when the catalog is a medallion layer — from the\n`stardelt.io/layer` label on its `Catalog` resource, else from its name. Absent for\nevery other catalog."
+            "description": "A configured layer (the configured layer order, `NOVA_CATALOG_LAYERS`, default\nbronze, silver, gold) when the catalog is a medallion layer — from the\n`stardelt.io/layer` label on its `Catalog` resource, else from its name. Absent for\nevery other catalog."
           },
           "maintenance": {
             "oneOf": [
@@ -18435,7 +18779,7 @@
               "string",
               "null"
             ],
-            "description": "`bronze`, `silver` or `gold` when the catalog is a medallion layer (see\n`crate::catalog::catalog_layers`); absent for every other catalog."
+            "description": "A configured layer (configured layer order, `NOVA_CATALOG_LAYERS`, default bronze,\nsilver, gold) when the catalog is a medallion layer (see\n`crate::catalog::catalog_layers`); absent for every other catalog."
           },
           "name": {
             "type": "string",
@@ -18476,7 +18820,8 @@
         "description": "`GET /api/catalog/catalogs`: the catalogs the caller may browse, the medallion layers\nfirst.",
         "required": [
           "catalogs",
-          "default"
+          "default",
+          "layers"
         ],
         "properties": {
           "catalogs": {
@@ -18484,11 +18829,18 @@
             "items": {
               "$ref": "#/components/schemas/CatalogInfo"
             },
-            "description": "Every catalog the caller may browse (`?catalog=` accepts any of these names),\nordered bronze, silver, gold, then the rest alphabetically."
+            "description": "Every catalog the caller may browse (`?catalog=` accepts any of these names),\nordered by the configured layer order (`NOVA_CATALOG_LAYERS`, default bronze,\nsilver, gold), then the rest alphabetically."
           },
           "default": {
             "type": "string",
             "description": "The catalog a request without `?catalog=` works in."
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The platform's layer order (`NOVA_CATALOG_LAYERS`); empty when layers are off."
           }
         }
       },
@@ -21412,7 +21764,7 @@
             "items": {
               "$ref": "#/components/schemas/CatalogMetricsView"
             },
-            "description": "One entry per catalog the caller may browse: bronze, silver, gold first, then the\nrest by name."
+            "description": "One entry per catalog the caller may browse: the configured layer order\n(`NOVA_CATALOG_LAYERS`, default bronze, silver, gold) first, then the rest by name."
           },
           "generatedAt": {
             "type": "integer",
@@ -24470,6 +24822,49 @@
           }
         }
       },
+      "RecipientView": {
+        "type": "object",
+        "description": "One `Recipient` as the signed-in caller sees it.",
+        "required": [
+          "name",
+          "ownerGroup",
+          "expiresAt",
+          "allowedIps",
+          "phase"
+        ],
+        "properties": {
+          "allowedIps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`spec.allowedIps`: addresses or CIDR ranges the recipient may read from."
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`spec.displayName`, omitted when the resource has none."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "`spec.expiresAt`, an RFC 3339 timestamp."
+          },
+          "name": {
+            "type": "string",
+            "description": "`metadata.name`."
+          },
+          "ownerGroup": {
+            "type": "string",
+            "description": "`spec.ownerGroup`: the group that manages the recipient."
+          },
+          "phase": {
+            "type": "string",
+            "description": "`status.phase`, or `Unknown` when the resource has no status."
+          }
+        }
+      },
       "RefreshAccepted": {
         "type": "object",
         "description": "The answer to an accepted `POST /api/catalog/metrics/refresh`: the round runs in the\nbackground, and the page reads the new numbers with its next request.",
@@ -25105,6 +25500,52 @@
             "items": {
               "$ref": "#/components/schemas/ServicePrincipalView"
             }
+          }
+        }
+      },
+      "ShareView": {
+        "type": "object",
+        "description": "One `Share` as the signed-in caller sees it.",
+        "required": [
+          "name",
+          "ownerGroup",
+          "tables",
+          "recipients",
+          "phase"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`spec.description`, omitted when the resource has none."
+          },
+          "name": {
+            "type": "string",
+            "description": "`metadata.name`."
+          },
+          "ownerGroup": {
+            "type": "string",
+            "description": "`spec.ownerGroup`: the group that manages the share."
+          },
+          "phase": {
+            "type": "string",
+            "description": "`status.phase`, or `Unknown` when the resource has no status."
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`spec.recipients`: the Recipient names allowed to read the share."
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`spec.tables`: the shared tables as `catalog.schema.table`."
           }
         }
       },
