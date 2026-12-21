@@ -25,6 +25,14 @@ It can only change when an administrator grants you a catalog
 ([Access to catalogs and the network](../operations/access.md)). With no table, schema or catalog selected, the right
 pane says **Select a table to inspect it.** and offers **Load data**.
 
+Catalogs can also sit in ordered **layers**, shown as a layer badge on a catalog in the tree and on its page header,
+coloured by the layer's position in the configured list (first, middle, last). The catalog switcher groups catalogs
+in the configured layer order and puts the rest under `Other`; when no catalog matches a configured layer it stays a
+flat list. A catalog's layer is the value of its `stardelt.io/layer` label when that names a layer in the list
+(compared without case, the configured spelling is shown), otherwise its own name when that is in the list, and
+otherwise it has no layer. An administrator configures the ordered list: the default is `bronze`, `silver`, `gold`;
+any names work, and the order is the sort and grouping order.
+
 ## The table page
 
 The header names the schema in small capitals and the table below it, with a **View** badge when the object is a
@@ -51,10 +59,14 @@ failed, and how long ago.
 
 **About this table** holds the table's description, its tags, its owner and its domain. The owner is a group: a
 table without one can be claimed by the first editor for one of their own groups, and a table that has an owner is
-edited by that group or by an administrator. Everyone else reads the card, and it says whom to ask. Tags are
-lower-case letters, digits, dashes and underscores, at most 32 characters each and 20 in total; the domain is a
-short lower-case name such as `sales`. An empty description, tag list, owner or domain is shown as absent, not as an
-error. To edit, choose **Edit**, change the fields and choose **Save**.
+edited by that group or by an administrator. Everyone else reads the card, and it says whom to ask. A tag is `key` or
+`key=value`: each part is 1 to 32 lower-case letters, digits, dashes or underscores and starts with a letter or digit,
+with at most 20 unique tags per table; a plain key is still valid. In the Tags editor, type into
+`Add a tag or key=value…` and press Enter or comma to add a tag, and remove a tag with its ×. Table tags are stored in
+the table property and travel with the table. The domain is a short lower-case name such as `sales`. An empty
+description, tag list, owner or domain is shown as absent, not as an error. To edit, choose **Edit**, change the
+fields and choose **Save**. A catalog's own tags show as chips under its description on the catalog page header when
+it has any.
 
 Below the description the card also holds the table's guide, under the heading **How to use this table**; it is
 absent until someone writes one, and an owner who has not written it yet sees the hint `Add a guide: which columns
