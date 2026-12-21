@@ -19,13 +19,13 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/access-requests](access-requests.md) | 4 |
 | [/api/admin](admin.md) | 1 |
 | [/api/agent-calls](agent-calls.md) | 1 |
-| [/api/ask](ask.md) | 15 |
+| [/api/ask](ask.md) | 17 |
 | [/api/auth](auth.md) | 1 |
 | [/api/catalog](catalog.md) | 24 |
 | [/api/compute](compute.md) | 4 |
 | [/api/connections](connections.md) | 12 |
 | [/api/dashboards](dashboards.md) | 4 |
-| [/api/delta-sharing](delta-sharing.md) | 3 |
+| [/api/delta-sharing](delta-sharing.md) | 4 |
 | [/api/deployments](deployments.md) | 5 |
 | [/api/destinations](destinations.md) | 4 |
 | [/api/evals](evals.md) | 4 |

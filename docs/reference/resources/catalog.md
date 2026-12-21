@@ -40,6 +40,7 @@ A data domain: a catalog with its storage location, an owner group and grants.
 | `spec.storage.credentialSecretRef.key` | string | Yes |  |  | min 1, max 253; pattern `^[-._a-zA-Z0-9]+$` |
 | `spec.storage.credentialSecretRef.name` | string | Yes |  |  | min 1, max 253; pattern `^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$` |
 | `spec.storage.keyPrefix` | string (nullable) | No |  | Required where all catalogs share one bucket (the demo profile); no leading slash, no `..`. | max 512; pattern `^[A-Za-z0-9][A-Za-z0-9_./-]*$` |
+| `spec.tags` | array of string | No |  | Free tags, each `key` or `key=value` (lower-case letters, digits, dashes and underscores, each part 1 to 32, starting with a letter or digit), at most 20 and unique. | max 20 |
 
 ## Status
 
@@ -66,3 +67,4 @@ A data domain: a catalog with its storage location, an owner group and grants.
 
 - each group may hold each verb once
 - storage.keyPrefix must not contain .. or //
+- spec.tags names each tag once

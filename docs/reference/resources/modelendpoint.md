@@ -20,7 +20,10 @@ The customer's own OpenAI-compatible model endpoint: URL, model, key, where it r
 | `spec.keyRef.key` | string | Yes |  | The key inside that connection's synced Secret. | min 1, max 63; pattern `^[A-Za-z][A-Za-z0-9_]*$` |
 | `spec.keyRef.name` | string | Yes |  | Name of a `Connection` in the same namespace. | min 1, max 40; pattern `^[a-z0-9][a-z0-9-]*$` |
 | `spec.location` | string | No | `on-premise` | Where a model endpoint runs: in the customer's network, or at a cloud provider (prompts leave the cluster). | `on-premise`, `cloud` |
-| `spec.maxToolCalls` | integer | No | `6` | At most this many tool calls per question in Ask and Agent mode, 1 to 20. Default 6. | min 1, max 20; format `uint32` |
+| `spec.maxMinutes` | integer | No | `10` | At most this many minutes one task may run in Ask and Agent mode, 1 to 10. Default 10. | min 1, max 10; format `uint32` |
+| `spec.maxModelCalls` | integer | No | `16` | At most this many model calls per task in Ask and Agent mode, 1 to 16. Default 16. | min 1, max 16; format `uint32` |
+| `spec.maxProposals` | integer | No | `3` | At most this many plan proposals per task in Agent mode, 1 to 3. Default 3. | min 1, max 3; format `uint32` |
+| `spec.maxToolCalls` | integer | No | `24` | At most this many tool calls per task in Ask and Agent mode, 1 to 24. Default 24. | min 1, max 24; format `uint32` |
 | `spec.model` | string | Yes |  | The model id the endpoint serves. | min 1, max 200 |
 | `spec.purposes` | array of string | No | `["ask","agents"]` |  | min 1, max 2 |
 | `spec.quota` | object (nullable) | No |  | Token limits; absent means no limit. |  |

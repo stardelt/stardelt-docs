@@ -34,7 +34,7 @@ An agent in your terminal: it reads the catalog and data as you, with the platfo
 | --- | --- | --- |
 | `--endpoint` | `NAME` | The ModelEndpoint to use (default: the first reachable one offered to agents). |
 | `--once` | `QUESTION` | Answer one question and exit (0 on an answer, 1 on an error). |
-| `--max-steps` | a value | Model calls per question (default 8). Default: `8`. |
+| `--max-steps` | a value | Model calls per question (default: the harness_config inline budget). |
 
 ### `stardelt agent serve`
 

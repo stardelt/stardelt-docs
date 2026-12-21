@@ -80,3 +80,32 @@ Delta Sharing discovery: list the table names in one schema of a share, sorted b
 | `404` | No such share or schema |
 | `502` | The cluster or state store did not answer |
 | `503` | Nova has no cluster connection or state store |
+
+## POST /api/delta-sharing/shares/\{share\}/schemas/\{schema\}/tables/\{table\}/query
+
+Operation id `delta_sharing_query`: in Python `client.call("delta_sharing_query", …)`, on the command line `stardelt api delta_sharing_query`.
+
+`POST /api/delta-sharing/shares/{share}/schemas/{schema}/tables/{table}/query`: the current snapshot's data files as presigned URLs, or a 409 when the table carries Iceberg v2 delete files.
+
+Delta Sharing query: answer the current snapshot of one table as `application/x-ndjson`: a `protocol` line, a `metaData` line and one `{"file": …}` line per data file, each with a presigned GET URL. A table that carries Iceberg v2 delete files is refused with 409 `DELETE_FILES_UNSUPPORTED` before any URL is minted. Request-body hints are ignored. The caller sends the recipient's `stsh_` bearer token (`Authorization: Bearer <recipient token>`, never the platform token).
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `schema` | path | string | Yes | Schema name |
+| `share` | path | string | Yes | Share name |
+| `table` | path | string | Yes | Table name |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The protocol, metadata and data-file actions as newline-delimited JSON |
+| `400` | The request could not be read |
+| `401` | Missing or unknown recipient token |
+| `403` | The recipient is expired, the caller's address is not allowed or the share is not granted to the recipient |
+| `404` | No such share or table |
+| `409` | The table has Iceberg v2 delete files and is refused |
+| `502` | The cluster, catalog or object store did not answer |
+| `503` | Nova has no cluster connection, state store or share storage |
