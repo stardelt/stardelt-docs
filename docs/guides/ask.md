@@ -85,6 +85,12 @@ browser keeps your choice.
 turn. Each row shows the first question, how many turns the conversation holds and how long ago its last
 turn was (`2 turns · 4 h ago`).
 
+A question keeps running when the panel or the tab closes. While it runs, its conversation row shows
+a pulsing dot and `Running · n steps` (`1 step` for one), and the top bar shows **Agent working**, a
+link to the Agent page, while any task is running. Open the conversation again and it attaches to the
+running turn, showing its steps and its final answer when it finishes. A finished run stays listed
+for 10 minutes.
+
 Open one and every turn comes back: the answer in words, the steps it took, its statement, any `Not run`
 draft, and any proposal with what became of it: `Ran as you`, `Rejected — nothing ran`,
 `Failed — the engine refused it`, or `Expired — nothing ran` when its 15 minutes passed undecided. A
@@ -105,8 +111,10 @@ Empty, the list says `No questions yet.`
 ## What comes back
 
 When the chosen model can use tools (its probe says so), the Agent works in **agent mode**. It looks
-things up as you (the catalog, a table's documentation, read-only queries) and answers in words. It
-only reads: every change it suggests comes as a plan for you to approve (below). Under the
+things up as you (the catalog, a table's documentation, read-only queries) and answers in words. A
+change it suggests comes as a plan for you to approve (below): the plan can hold `change` and
+`destructive` SQL steps, tool steps and operations, and a destructive step requires you to type the
+object's name before **Approve**. Under the
 words, **Result** shows the last query's first 10 rows (**Show all** goes up to 50, and the count
 follows), and a closed **SQL** holds that statement with **Copy** and **Open in SQL editor**.
 **Sources** lists the tables it used. A muted row at the foot holds **Worked · &lt;n&gt; steps** (each tool
@@ -130,11 +138,19 @@ Only its description shows.
 
 ### Plans
 
-Ask the Agent to change something ("add 100 customers to bronze.shop.customers") and it proposes a **plan** of 1 to 5 steps. A step is one data change (`INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS`, with the table named in full as `catalog.schema.table`), one pipeline run, or — in a development stage only — a change to a table's documentation, an eval question or a notebook it wrote (a new version every time). Nothing runs. Each step was checked as you before you see it: a statement with `EXPLAIN` and your write access to its catalog, a run with your view of the pipeline.
+Ask the Agent to change something ("add 100 customers to bronze.shop.customers") and it proposes a **plan** of 1 to 5 steps. Anything the Agent can say in SQL it proposes as SQL: one complete Trino statement per SQL step, with tables named in full as `catalog.schema.table`. A plan can also hold a pipeline run (`pipeline_start`), operation steps, and — in a development stage only — a change to a table's documentation, an eval question or a notebook it wrote (a new version every time). Nothing runs. Each step was checked as you before you see it: a statement with `EXPLAIN` and your write access to its catalog, a run with your view of the pipeline.
+
+Plan steps fall in three classes:
+
+- **`change`** — `INSERT`, `UPDATE`, `DELETE` with `WHERE`, `MERGE` and `CREATE TABLE … AS`. A step in this class runs after approval.
+- **`destructive`** — `DROP`, `TRUNCATE`, `DELETE` without `WHERE`, `ALTER … DROP COLUMN` and `CREATE OR REPLACE` over an existing object. It shows as a red step with a typed name field labelled `Type <name> to confirm this destructive step.`, and **Approve** stays disabled until you type the object as the statement writes it: `catalog.schema.table`, or `schema.table` when the statement names no catalog. A destructive statement must name its catalog, and on a production catalog only an administrator may propose it: `a destructive statement on the production catalog <catalog> is proposed only by an administrator`.
+- **`never`** — `GRANT`, `REVOKE` and role or access statements are refused with `access is managed on the Catalog resource, not with SQL`. A statement that cannot be proposed says `this statement cannot be proposed`; a read statement is refused with `read statements run directly with sql_read, not in a plan`.
 
 The answer carries a card headed `Not run — you decide`: it numbers the steps and shows each one's statement or arguments, the Agent's reason, **Approve**, **Reject** and the minutes left (15 at most; a plan is decided once).
 
-**Approve** runs the steps in order as you, exactly as the SQL editor and the Pipelines page would; Nova checks your access again before each step and adds no right. The first step that fails stops the plan: it shows `Failed: <sentence>`, the later ones `Not run`. A step that ran shows `Ran as you` with its row count, or `Started run …` linking to the run. **Reject** runs nothing. Approve and Reject work only in your own browser session, never through a token or another agent. Every decision is written to the audit log; each step that ran writes one entry with the plan's id.
+While the Agent works, the card shows the budget it has used as `Model <n>/16 · tools <n>/24 · plans <n>/3 · <m> min left`. One task gets at most 16 model calls, 24 tool calls, 3 plans and 10 minutes, and approvals continue the same task within that budget. An endpoint's `maxModelCalls`, `maxToolCalls`, `maxProposals` and `maxMinutes` can lower each limit (defaults 16, 24, 3 and 10).
+
+**Approve** runs the steps in order as you, exactly as the SQL editor and the Pipelines page would; Nova checks your access again before each step and adds no right. The first step that fails stops the plan: it shows `Failed: <sentence>`, the later ones `Not run`. A step that ran shows `Ran as you` with its row count, or `Started run …` linking to the run. Nova then sends the steps' results back to the Agent and the same task continues: it reads every write back with `sql_read`, reports the check in its answer, and if another change is needed it proposes a new plan in the same turn. The approved plan keeps its result; the new one gets its own `Not run — you decide` card. **Reject** ends the task: nothing runs and the Agent is not called. Approve and Reject work only in your own browser session, never through a token or another agent. Every decision is written to the audit log; each step that ran writes one entry with the plan's id.
 
 **Proposals** in the sidebar (under Agent) lists your plans of the last 7 days with how each ended, and a pending one can be approved there.
 
@@ -181,9 +197,8 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
 - **Five candidates** — one question considers at most five tables, searched in every catalog you may
   browse (bronze, silver and gold first). A table you name in full, such as `silver.shop.stg_customers`,
   is taken first.
-- **Budget** — the question is a model call, so your group's monthly token budget applies. When the
-  budget is spent the answer is a `429` and the panel shows its sentence as a calm notice, not as a
-  failure of your question.
+- **Task loop budget** — one task gets at most 16 model calls, 24 tool calls, 3 plans and 10 minutes, and approvals continue the same task within that budget. An endpoint's `maxModelCalls`, `maxToolCalls`, `maxProposals` and `maxMinutes` can lower each limit (defaults 16, 24, 3 and 10).
+- **Monthly token budget** — the question is a model call, so your group's monthly token budget applies, separately from the task loop budget above. When the budget is spent the answer is a `429` and the panel shows its sentence as a calm notice, not as a failure of your question.
 - **Length** — a question is 1 to 2000 characters.
 - **Thread: 10** — the Agent sees the last 10 turns since **New question**.
 - **Kept: 20** — the newest 20 unpinned conversations per person; an older one is dropped with all its
@@ -195,7 +210,9 @@ call: the key never reaches Nova's API and never appears in an answer, a log lin
   the engine is the `EXPLAIN` of the model's statement.
 - It does not run a statement that changes data on its own. In agent mode it proposes one and you approve or reject it; otherwise it writes it for you to review and run.
 - **Agent mode** runs read-only SQL as you (`sql_read`), at most 200 rows per query. It starts a pipeline or writes documentation, an eval or a notebook only as a step of a plan you approve.
-- It never writes data itself. `sql_read` refuses a statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE`) before the check, and `EXPLAIN ANALYZE` with it. A data change runs only when you approve its proposal. The documentation, eval and notebook writes are plan steps too, and only in a development stage.
+- It never writes data itself. `sql_read` refuses a statement that is not a reading statement (`SELECT`, `WITH`, `VALUES`, `SHOW`, `DESCRIBE`, `TABLE`) before the check, and `EXPLAIN ANALYZE` with it. A `change` or `destructive` step runs only when you approve its plan; a `destructive` step also requires you to type the object's name. The documentation, eval and notebook writes are plan steps too, and only in a development stage.
+- **`never`** — it does not propose `GRANT`, `REVOKE` or role and access statements: `access is managed on the Catalog resource, not with SQL`. A statement it cannot propose says `this statement cannot be proposed`.
+- On a production catalog, only an administrator may propose a destructive statement.
 - It does not answer about a table you cannot see, and it reads only as you. It sees a row of a table
   only when the endpoint's administrator allowed `sendRows` (see **What the model sees of your data**
   above).
