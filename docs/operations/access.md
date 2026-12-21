@@ -52,13 +52,34 @@ access.
 - **Grants** — one row per group, a checkbox per verb, `manage` labelled *(grant and revoke on this
   catalog)*. At most 50 grants are accepted. **Add group** appends a row, **Remove** removes one. Any
   group name that follows the group rule is accepted.
+- **Tags** — chips with ×; type into `Add a tag or key=value…` and press Enter or comma to add one. A tag is
+  `key` or `key=value`, each part 1 to 32 lower-case letters, digits, dashes or underscores and starting with a
+  letter or digit, with at most 20 unique tags. Saving writes `spec.tags` on the `Catalog` resource; removing all
+  tags leaves the list empty.
 - A group that is not in your sign-in provider grants nothing: the row saves, the sync reports
   `UnknownGroup`, no access is given.
+
+The **By catalog** row shows the catalog's tags as chips and its layer badge.
 
 Saving sends the whole access with the row version it read, so a catalog changed meanwhile is refused with
 `this catalog changed since you opened it; reload` and nothing is overwritten. Two changes ask for a second
 click: removing every grant, which hides the catalog from non-administrators, and taking `stardelt-users` off
 `warehouse`.
+
+## Catalog layers
+
+An administrator sets an ordered list of layer names. The default order is `bronze`, `silver`, `gold`; any names
+work, and the list order is the sort and grouping order Nova uses for catalogs. On a Helm install, set
+`nova.catalogLayers` to that ordered list (for example `--set 'nova.catalogLayers={10_raw,20_clean,30_serve}'`);
+leaving it unset keeps the default. On a plain-manifest install, Nova reads `NOVA_CATALOG_LAYERS` from the
+`stardelt-identity` ConfigMap key `catalogLayers` as a comma-separated list; leaving the key unset keeps the
+default, and setting it to an empty string turns layers off.
+
+A catalog's layer is the value of its `stardelt.io/layer` label when that names a value in the list (compared
+without case; the configured spelling is shown); otherwise it is the catalog's own name when that is in the list;
+otherwise the catalog has no layer. The API returns the list as `layers` and the catalog's layer as `layer`. The
+tree, the catalog header and the **By catalog** row show the layer badge, coloured by the layer's position in the
+list (first, middle, last), and the catalog switcher groups catalogs in list order then `Other`.
 
 ## After you save
 
