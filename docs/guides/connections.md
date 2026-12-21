@@ -314,6 +314,37 @@ SELECT * FROM src_prod_catalog.public.events LIMIT 10
 A scheduled `sql` task copies a table the same way as in the PostgreSQL section; see
 [Schedule SQL and notebooks](./schedule).
 
+### Unity Catalog
+
+Unity Catalog serves an Iceberg REST endpoint. On a Databricks workspace the catalog URI is
+`https://<workspace>/api/2.1/unity-catalog/iceberg-rest`; a self-hosted Unity Catalog OSS server
+uses the Iceberg REST endpoint it serves (`/api/2.1/unity-catalog/iceberg` on v0.8).
+
+Set `config.uri` to that URL and `config.warehouse` to the Unity Catalog catalog name. For a static
+bearer token put it in `secret.token`; for client credentials use `secret.clientId` and
+`secret.clientSecret` and set `config.oauth2ServerUri` to the workspace's OAuth token endpoint. The
+connection is group scope only, with `readableAsCatalog: true`. With the CLI:
+
+```bash
+stardelt api connections_create --body @- <<'JSON'
+{"name": "unity-main", "type": "iceberg-rest", "scope": "group", "ownerGroup": "analytics",
+ "config": {"uri": "https://<workspace>.example.com/api/2.1/unity-catalog/iceberg-rest",
+            "warehouse": "main",
+            "oauth2ServerUri": "https://<workspace>.example.com/oidc/v1/token"},
+ "secret": {"token": "…"},
+ "readableAsCatalog": true}
+JSON
+```
+
+Use `secret.clientId` and `secret.clientSecret` instead of `secret.token` for client credentials,
+as in the generic example above. Then `stardelt sql "SHOW SCHEMAS FROM src_unity_main"` lists the
+remote catalog's schemas.
+
+- Unity Catalog's row filters and column masks are not applied through the Iceberg REST protocol:
+  the service principal's Unity Catalog grants decide what it may see, and the platform's
+  owner-group grants decide who may read `src_unity_main`.
+- Read-only and Trino only, as in Limits below.
+
 **The remote catalog's rules**:
 
 - The remote must vend storage credentials or sign its own requests: stardelt keeps no remote S3
