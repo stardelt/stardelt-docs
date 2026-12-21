@@ -44,8 +44,8 @@
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
-    "@playwright/test": "^1.66.0",
-    "tsx": "^4.23.15",
+    "@playwright/test": "^1.66.1",
+    "tsx": "^4.23.16",
     "typescript": "~5.9.3"
   },
   "browserslist": {
