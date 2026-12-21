@@ -16,7 +16,7 @@ The operations Nova tags `public` under `/api/version`. Generated from `referenc
 
 Operation id `nova_version`: in Python `client.call("nova_version", …)`, on the command line `stardelt api nova_version`.
 
-The version and commit of the running Nova process: `version` is `NOVA_VERSION` when the deployment sets it and the crate version otherwise, `commit` is `NOVA_COMMIT` or `unknown`. Nothing is fetched and nothing leaves the instance.
+The version and commit of the running Nova process: `version` is `NOVA_VERSION` when the deployment sets it and the crate version otherwise, `commit` is `NOVA_COMMIT` or `unknown`, `channel` is `NOVA_CHANNEL` (for example `dev`) or `release`. Nothing is fetched and nothing leaves the instance.
 
 **Responses**
 
