@@ -25,6 +25,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/compute](compute.md) | 4 |
 | [/api/connections](connections.md) | 12 |
 | [/api/dashboards](dashboards.md) | 4 |
+| [/api/delta-sharing](delta-sharing.md) | 3 |
 | [/api/deployments](deployments.md) | 5 |
 | [/api/destinations](destinations.md) | 4 |
 | [/api/evals](evals.md) | 4 |
