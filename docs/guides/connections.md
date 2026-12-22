@@ -85,6 +85,7 @@ The audit record carries administrator, group, connection, reason and outcome, n
 | **Oracle** | Host (required), Port (default 1521), Service | User (required), Password (required) |
 | **REST API** | Base URL (required) | **Token:** Token (required). **Client credentials:** Client ID (required), Client secret (required) |
 | **Object store (S3)** | Bucket (required), Endpoint, Region | Access key ID (required), Secret access key (required) |
+| **Delta Lake** | Hive metastore URI (required), S3 endpoint (required for a readable catalog), S3 region (default `us-east-1`) | Access key (required for a readable catalog), Secret key (required for a readable catalog) |
 | **Kafka** | Bootstrap servers (required) | User (required), Password (required) |
 | **MLflow tracking server** | Tracking URL (required) | **Bearer token:** Token (optional) |
 | **SFTP** | Host (required), Port (default 22) | **Password:** User (required), Password (required). **Private key:** User (required), Private key (required) |
@@ -361,6 +362,52 @@ Deleting it removes the catalog at the engine's next restart.
 yet); one catalog per connection; owner-group scope only; only where platform identity sign-in is
 on; the remote catalog must vend credentials.
 
+## Read a Delta Lake table from SQL
+
+A group `delta` connection marked `readableAsCatalog` becomes a read-only engine catalog
+`src_<name>` (dashes become underscores) for its owner group. Members of the owner group and that
+group's pipelines may read it; everyone else is refused. Nothing can write to it. It exists only on
+installs where people sign in through the platform's identity provider.
+
+**Create it** — on **Connections** → **New connection**, type **Delta Lake**, scope **Group**:
+fill Hive metastore URI, S3 endpoint, S3 region and the S3 credentials (Access key and Secret key);
+as an administrator, tick **Readable from SQL**. With the CLI:
+
+```bash
+stardelt api connections_create --body @- <<'JSON'
+{"name": "lakehouse", "type": "delta", "scope": "group", "ownerGroup": "analytics",
+ "config": {"hiveMetastoreUri": "thrift://hive-metastore.example.com:9083",
+            "s3Endpoint": "https://s3.example.com", "s3Region": "eu-central-1"},
+ "secret": {"accessKey": "…", "secretKey": "…"},
+ "readableAsCatalog": true}
+JSON
+```
+
+Reading from standard input keeps the secret out of shell history and files.
+
+**Read the tables** — the engine uses the connection's own S3 endpoint, region and credentials with
+Trino's `delta_lake` connector (`delta.security=read_only`), so a query reads the tables registered
+in that Hive metastore directly:
+
+```sql
+SELECT * FROM src_lakehouse.<schema>.<table>
+```
+
+`INSERT`, `CREATE TABLE` and `DROP` are refused. Once the engine has restarted to load the catalog
+(a few minutes), `stardelt sql "SHOW SCHEMAS FROM src_lakehouse"` lists the schemas.
+
+`src_*` source catalogs are queryable in SQL and hidden from the managed Iceberg warehouse catalog
+browser. Teams can copy a table into a managed Iceberg catalog with:
+
+```sql
+CREATE TABLE <catalog>.<schema>.<table> AS SELECT * FROM src_lakehouse.<schema>.<table>
+```
+
+See [Schedule SQL and notebooks](./schedule).
+
+**Limits** — read-only; Trino only today (Spark sessions do not see `src_<name>` yet); one catalog
+per connection; owner-group scope only; only where platform identity sign-in is on.
+
 ## When it does not work
 
 | Message | Where | What it means | What to do |
@@ -378,7 +425,7 @@ on; the remote catalog must vend credentials.
 | `'…' exists in more than one place (…); pass group=... or scope=... to choose.` | Notebook | The same name exists in your personal connections and in a group. | Pass `scope="personal"` or `group="<group>"`. |
 | `scope must be 'personal' or 'group' (managed connections are not revealed).` | Notebook | You asked for a managed connection; notebooks cannot read one. | Use a personal or group connection. |
 | `an iceberg-rest connection needs the settings uri and warehouse and the secret field token, or clientId and clientSecret with the setting oauth2ServerUri` | Nova (400) | An Iceberg REST connection is missing a required setting or secret combination. | Fill Catalog URI and Warehouse and choose Bearer token or Client credentials with an OAuth token URL. |
-| `readableAsCatalog needs a group postgresql connection with config.database, or a group iceberg-rest connection with config.uri and config.warehouse` | Nova (400) | The readable-catalog flag was sent without the shape it needs. | Use a **Group** connection with `uri` and `warehouse` filled; only an administrator may tick **Readable from SQL**. |
+| `readableAsCatalog needs a group postgresql connection with config.database, a group iceberg-rest connection with config.uri and config.warehouse, or a group delta connection with config.hiveMetastoreUri, config.s3Endpoint and the secret keys accessKey and secretKey` | Nova (400) | The readable-catalog flag was sent without the shape it needs. | Use a **Group** connection with the type's fields and secret keys filled; only an administrator may set the flag. |
 
 ## Not available yet
 
@@ -389,9 +436,10 @@ on; the remote catalog must vend credentials.
 - **Spark notebooks.** A Spark session receives no values; `stardelt.connection()` is for the Python
   kernel.
 - **Managed connections.** Connection tests are not built; a managed connection cannot be read
-  from SQL (only a group PostgreSQL or Iceberg REST connection can, see [Read a PostgreSQL
-  database from SQL](#read-a-postgresql-database-from-sql) and [Read an external Iceberg REST
-  catalog from SQL](#read-an-external-iceberg-rest-catalog-from-sql)).
+  from SQL (only a group PostgreSQL, Iceberg REST or Delta Lake connection can, see [Read a
+  PostgreSQL database from SQL](#read-a-postgresql-database-from-sql), [Read an external Iceberg
+  REST catalog from SQL](#read-an-external-iceberg-rest-catalog-from-sql) and [Read a Delta Lake
+  table from SQL](#read-a-delta-lake-table-from-sql)).
 - **Writes to an external catalog.** `src_<name>` is read-only and Spark sessions do not see
   `src_<name>` yet (see [Read an external Iceberg REST catalog from
   SQL](#read-an-external-iceberg-rest-catalog-from-sql)).
