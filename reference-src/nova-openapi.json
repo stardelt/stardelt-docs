@@ -1197,6 +1197,191 @@
         }
       }
     },
+    "/api/agent-jobs/{id}/proposal/{actionId}": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`GET /api/agent-jobs/{id}/proposal/{actionId}`: what became of a pod job's plan.",
+        "description": "What became of one plan a managed pod job proposed: `{\"state\": \"pending\"|\"approved\"|\"rejected\"|\"expired\"|\"cancelled\"|\"failed\", \"observation\": \"...\"}`. `observation` is present for `approved`, `rejected` and `expired`: the text the model continues from, built as approval builds it. A job `cancelled` answers `cancelled`; a job `failed` or `interrupted` answers `failed`; otherwise a recorded `observation` event answers `approved` or `rejected`, a pending action past its expiry answers `expired`, and an already decided action with no recorded observation yet answers `approved` or `rejected` from the action row. The job and the action must belong to the caller; anything else is a `404`.",
+        "operationId": "agent_job_proposal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The job id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actionId",
+            "in": "path",
+            "description": "The plan's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The plan's state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentJobProposalState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such job or plan for the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The proposal was not read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent-jobs/{id}/propose": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/agent-jobs/{id}/propose`: check and store one plan a pod job proposed.",
+        "description": "Checks every step of a plan a managed pod job's model proposed, as the job's person, and stores it as a `pending` action: answers the `PendingAction` JSON (`id`, `statement`, `reason`, `expiresAt`, `steps`). A step that cannot be planned answers `400` `{\"error\": \"<sentence>\"}` and stores nothing. The job must be the caller's own (a foreign or missing job is a `404`; an agent principal may only reach its own pod's job), `running`, a pod job, and have no plan waiting: otherwise `409`. A job may propose at most 10 plans (`POD_MAX_PROPOSALS`): the eleventh is a `409` `this job has proposed 10 plans, its limit`. The pod still holds no right: the plan is checked and later approved as the person.",
+        "operationId": "agent_job_propose",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The job id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentJobProposeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The checked plan, now pending the person's decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingAction"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The plan is not plannable as written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such job for the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The job is not running, is not a pod job, has a plan waiting, or reached its plan limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The plan was not stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/agent-pods": {
       "get": {
         "tags": [
@@ -1537,6 +1722,119 @@
         }
       }
     },
+    "/api/agent-pods/{name}/jobs": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/agent-pods/{name}/jobs`: start one durable Agent job on the caller's own pod.",
+        "description": "Starts one durable Agent job on the caller's own managed pod and answers `202` `{\"id\": \"<job id>\", \"state\": \"running\"}`. Nova dispatches the job to the pod's `POST /v1/jobs` with the door credential and stores the stream's `step`, `budget`, `answer` and `error` events in the job, which `GET /api/ask/runs/{id}/events` replays and `POST /api/ask/runs/{id}/cancel` cancels. A person may have one running pod job at a time: a second start is a `409` `you already have a pod job running; wait for it or cancel it`. The question is 1 to 2000 characters. The pod must be the caller's own, `Running`, and name a model endpoint with `agentWrites`; a pod that is not `Running` is a `409`. A stream that ends without a terminal event, a non-200 door answer or a connection failure marks the job `failed` with a generic sentence.",
+        "operationId": "agent_pods_job_start",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The pod's name (`name_for` the caller's subject)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPodJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "The pod job started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPodJobStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The question is empty or too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not use Agent mode, or the pod's endpoint does not allow agent writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such pod, or it is not the caller's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The pod is not running, or the caller already has a pod job running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The pod job was not started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Managed agent pods are not configured, there is no database or cluster connection, or the pod has no door credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/apps": {
       "get": {
         "tags": [
@@ -1684,7 +1982,7 @@
           "public"
         ],
         "summary": "`POST /api/ask` — a question in, checked SQL out.",
-        "description": "A question in words, one Trino statement out. A follow-up may name the answered turn it refines in `previous` — that turn's question, statement and tables — so a second message like \"only org domains\" changes the first statement instead of starting over: the previous turn's tables are tried first and each is re-read as the caller, which drops the ones the caller may not read. In `ask` and `agent` mode, `thread` (at most 10 turns, each its question and the answer in words) is the conversation so far and is sent to the model as earlier messages; with a `thread`, `previous` is not used in either tool mode. Nova searches as the caller for at most five tables — a table the question names in full (`catalog.namespace.table`) first, then, in every catalog the caller may browse (the configured layer order, NOVA_CATALOG_LAYERS, then the rest alphabetically, at most ten; the one `catalog` names, when given), the tables whose name contains every word of the question, or, when none does, the tables sharing the most words with it — sends the question and **the documentation of those tables** — description, tags, owner, domain, column names and their descriptions, and the tables' metric definitions (name, description, expression, time column, dimensions) — **and up to five of their verified queries** (question and statement only, never the expected rows) to one `ModelEndpoint` whose purpose list contains `ask` and whose probe found it reachable with JSON output, and answers the statement the model writes. `endpoint` names the one that answers; absent or `auto` is auto mode, which in `ask` and `sql` mode asks the ready endpoint whose eval runs on this catalog passed most often in the last 30 days (three runs at least; ties and endpoints with fewer runs in name order) and in `agent` mode ranks by the newest Agent eval day (`agent_eval_run`: pass share over the six tasks, ties and unscored endpoints in name order), and, when the first fails with no answer, an upstream 5xx or 429, or an answer that is not the JSON shape, once more to the next one — at most two endpoints per question, and a named endpoint never falls back. `tried` names the endpoints asked, in order. `mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint that answers can use tools (its probe found tool calling, and Nova's MCP endpoint is on) and `sql` otherwise. In `ask` mode the model gets the read-only tools and the `stardelt:read` scope only, and it cannot propose a change. In `agent` mode it may also propose a plan (`propose_actions`: 1 to 5 SQL data changes and `pipeline_start` runs) whose steps may also write documentation, evals and notebooks outside production. In both tool modes, per task at most 16 model calls, 24 tool calls, 3 plans and 10 minutes (the endpoint's `maxModelCalls`, `maxToolCalls`, `maxProposals` and `maxMinutes` may lower them), every tool result cut at 8 000 characters, and the endpoint's `sendRows` decides whether a `sql_read` result reaches the model whole or without its rows, while the endpoint's `sendLogs` decides whether a `pipeline_task_log` result reaches the model whole or without its log text. The answer then carries `text` (the answer in words) and `steps` (the tool calls, with at most 50 rows of a `sql_read` for the panel); `sql` is the last statement it ran, and nothing is `EXPLAIN`-checked because the tools themselves are read-only. The proposal is available in `agent` mode, in every stage: a plan of 1 to 5 steps (each an `INSERT`, `UPDATE`, `DELETE`, `MERGE` or `CREATE TABLE … AS` SQL change, or a `pipeline_start` run), which runs nothing — every step is checked as the caller before it is stored (SQL through `EXPLAIN` and the catalog write check, a pipeline through the caller's pipeline view), stored for 15 minutes and answered as `pendingAction` (`id`, `statement` filled for a one-step SQL plan, `steps`, `reason`, `expiresAt`), for that person to approve or reject once in their own browser session with `/api/ask/actions/{id}/approve` and `/api/ask/actions/{id}/reject`; the turn then ends. Approval runs the steps in order as the caller and stops at the first failure; when the continuation is held in memory, approving sends the steps' results back to the model as an observation and continues the same task with a read-back, updating the same conversation row with a combined answer and `actionOutcome` for the approved plan, while rejecting forgets the continuation and calls no model. An explicit `ask` or `agent` on a model that cannot use tools is a `400`; so is an explicit `ask` or `agent` while Nova's MCP endpoint is off; the answer names `mcpEnabled`. In `sql` mode the model receives table documentation only, never a row or a query result. In `ask` and `agent` mode a `sql_read` result reaches the model with its rows only when an administrator set `sendRows` on that endpoint (off by default), and a `pipeline_task_log` result with its text only when `sendLogs` is on for that endpoint (on by default); otherwise the model gets the columns and the row count, or the log's line count. An eval's expected answer never reaches the model, and a verified query's expected rows only when `sendRows` is on. With `sendAggregates` on, a `sql_read` result of one row and one column reaches the model whole even when `sendRows` is off. The endpoint's URL and key are never sent. The statement is **checked with `EXPLAIN` as the caller and is not run**: `explain` is `passed` or `failed`, and a failed check keeps the SQL in the answer with the engine's sentence in `error` (one correction is asked of the model first). No matching table is a `200` with `sql: null` and a sentence saying so; a model endpoint that is refused, unreachable or does not answer in the JSON shape is a `502`. A spent budget is the `429` the model budget answers (see `/api/admin/model-usage`). The answer carries `budget` (the task limits and usage) on `ask` and `agent` answers, and `actionOutcome` when a continuation kept the approved plan's result. Every answer carries `Cache-Control: no-store`.",
+        "description": "A question in words, one Trino statement out. A follow-up may name the answered turn it refines in `previous` — that turn's question, statement and tables — so a second message like \"only org domains\" changes the first statement instead of starting over: the previous turn's tables are tried first and each is re-read as the caller, which drops the ones the caller may not read. In `ask` and `agent` mode, `thread` (at most 10 turns, each its question and the answer in words) is the conversation so far and is sent to the model as earlier messages; with a `thread`, `previous` is not used in either tool mode. Nova searches as the caller for at most five tables — a table the question names in full (`catalog.namespace.table`) first, then, in every catalog the caller may browse (the configured layer order, NOVA_CATALOG_LAYERS, then the rest alphabetically, at most ten; the one `catalog` names, when given), the tables whose name contains every word of the question, or, when none does, the tables sharing the most words with it — sends the question and **the documentation of those tables** — description, tags, owner, domain, column names and their descriptions, and the tables' metric definitions (name, description, expression, time column, dimensions) — **and up to five of their verified queries** (question and statement only, never the expected rows) to one `ModelEndpoint` whose purpose list contains `ask` and whose probe found it reachable with JSON output, and answers the statement the model writes. `endpoint` names the one that answers; absent or `auto` is auto mode, which in `ask` and `sql` mode asks the ready endpoint whose eval runs on this catalog passed most often in the last 30 days (three runs at least; ties and endpoints with fewer runs in name order) and in `agent` mode ranks by the newest Agent eval day (`agent_eval_run`: pass share over the six tasks, ties and unscored endpoints in name order), and, when the first fails with no answer, an upstream 5xx or 429, or an answer that is not the JSON shape, once more to the next one — at most two endpoints per question, and a named endpoint never falls back. `tried` names the endpoints asked, in order. `mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint that answers can use tools (its probe found tool calling, and Nova's MCP endpoint is on) and `sql` otherwise. In `ask` mode the model gets the read-only tools and the `stardelt:read` scope only, and it cannot propose a change. In `agent` mode it may also propose a plan (`propose_actions`: 1 to 5 steps, SQL first because anything that can be said in SQL is proposed as SQL, plus tool and operation steps such as `pipeline_start` runs) whose steps may also write documentation, evals and notebooks outside production. A SQL step is in one of three classes: `change` (`INSERT`, `UPDATE`, `DELETE` with `WHERE`, `MERGE`, `CREATE TABLE … AS`), which runs after the person approves; `destructive` (`DROP`, `TRUNCATE`, `DELETE` without `WHERE`, `ALTER … DROP`, `CREATE OR REPLACE` over an existing object), whose card shows the step red and asks the person to type the object's name, which must name its catalog and on a production catalog may be proposed only by an administrator; or `never` (`GRANT`, `REVOKE` and role/access statements), refused with `access is managed on the Catalog resource, not with SQL`, while a statement that cannot be parsed is refused with `this statement cannot be proposed`. In both tool modes, per task at most 16 model calls, 24 tool calls, 3 plans and 10 minutes (the endpoint's `maxModelCalls`, `maxToolCalls`, `maxProposals` and `maxMinutes` may lower them), every tool result cut at 8 000 characters, and the endpoint's `sendRows` decides whether a `sql_read` result reaches the model whole or without its rows, while the endpoint's `sendLogs` decides whether a `pipeline_task_log` result reaches the model whole or without its log text. The answer then carries `text` (the answer in words) and `steps` (the tool calls, with at most 50 rows of a `sql_read` for the panel); `sql` is the last statement it ran, and nothing is `EXPLAIN`-checked because the tools themselves are read-only. The proposal is available in `agent` mode, in every stage: a plan of 1 to 5 steps (SQL steps, `change` or `destructive`, or tool and operation steps such as a `pipeline_start` run), which runs nothing — every step is checked as the caller before it is stored (SQL through `EXPLAIN` and the catalog write check, a pipeline through the caller's pipeline view), stored for 15 minutes and answered as `pendingAction` (`id`, `statement` filled for a one-step SQL plan, `steps`, `reason`, `expiresAt`), for that person to approve or reject once in their own browser session with `/api/ask/actions/{id}/approve` and `/api/ask/actions/{id}/reject`; the turn then ends. Approval runs the steps in order as the caller and stops at the first failure; when the continuation is held in memory, approving sends the steps' results back to the model as an observation and continues the same task with a read-back, updating the same conversation row with a combined answer and `actionOutcome` for the approved plan, while rejecting forgets the continuation and calls no model. An explicit `ask` or `agent` on a model that cannot use tools is a `400`; so is an explicit `ask` or `agent` while Nova's MCP endpoint is off; the answer names `mcpEnabled`. In `sql` mode the model receives table documentation only, never a row or a query result. In `ask` and `agent` mode a `sql_read` result reaches the model with its rows only when an administrator set `sendRows` on that endpoint (off by default), and a `pipeline_task_log` result with its text only when `sendLogs` is on for that endpoint (on by default); otherwise the model gets the columns and the row count, or the log's line count. An eval's expected answer never reaches the model, and a verified query's expected rows only when `sendRows` is on. With `sendAggregates` on, a `sql_read` result of one row and one column reaches the model whole even when `sendRows` is off. The endpoint's URL and key are never sent. The statement is **checked with `EXPLAIN` as the caller and is not run**: `explain` is `passed` or `failed`, and a failed check keeps the SQL in the answer with the engine's sentence in `error` (one correction is asked of the model first). No matching table is a `200` with `sql: null` and a sentence saying so; a model endpoint that is refused, unreachable or does not answer in the JSON shape is a `502`. A spent budget is the `429` the model budget answers (see `/api/admin/model-usage`). The answer carries `budget` (the task limits and usage) on `ask` and `agent` answers, and `actionOutcome` when a continuation kept the approved plan's result. Every answer carries `Cache-Control: no-store`.",
         "operationId": "ask_answer",
         "parameters": [
           {
@@ -1885,6 +2183,16 @@
           },
           "410": {
             "description": "The proposal has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The plan ran but its continuation could not be read",
             "content": {
               "application/json": {
                 "schema": {
@@ -2606,7 +2914,7 @@
           "public"
         ],
         "summary": "`GET /api/ask/runs` — the caller's running and recently finished Agent runs.",
-        "description": "The caller's own Agent runs still running and those that ended in the last 10 minutes, newest `startedAt` first, read from Nova's Postgres. Each carries its id, conversation (`null` until known), question cut at 120 characters, `state` (`running`, `answered`, `failed`, `interrupted` or `cancelled`), start and end times in UTC and its `stepCount`. Nobody else's runs are listed. A person may have at most three running Agent questions at once: the fourth `POST /api/ask/stream` is a `429` `three Agent questions are already running; wait for one to finish`. A restart marks running jobs `interrupted`. Finished runs are kept for 10 minutes and pruned. Every answer carries `Cache-Control: no-store`.",
+        "description": "The caller's own Agent runs still running and those that ended in the last 10 minutes, newest `startedAt` first, read from Nova's Postgres. Each carries its id, conversation (`null` until known), question cut at 120 characters, `state` (`running`, `answered`, `failed`, `interrupted` or `cancelled`), start and end times in UTC and its `stepCount`. Nobody else's runs are listed. A person may have at most three running Agent questions at once: the fourth `POST /api/ask/stream` is a `429` `three Agent questions are already running; wait for one to finish`. A job is marked `interrupted` when its replica stops heartbeating for 60 seconds, not on every restart. Finished runs are kept for 10 minutes and pruned. Every answer carries `Cache-Control: no-store`.",
         "operationId": "ask_runs_list",
         "responses": {
           "200": {
@@ -2658,7 +2966,7 @@
           "public"
         ],
         "summary": "`POST /api/ask/runs/{id}/cancel` — cancel one of the caller's running Agent runs.",
-        "description": "Cancels one of the caller's own running Agent runs: the job becomes `cancelled` with `endedAt` set, a terminal `error` event `{\"error\":\"the Agent run was cancelled\",\"status\":409}` is appended and the live task in this replica is aborted. Answers the updated `AskRunSummary`. A missing or another person's id is a `404` `no such Agent run`; one that already ended is a `409` `the Agent run already ended`. Every answer carries `Cache-Control: no-store`.",
+        "description": "Cancels one of the caller's own running Agent runs: the job becomes `cancelled` with `endedAt` set, a terminal `error` event `{\"error\":\"the Agent run was cancelled\",\"status\":409}` is appended and the live task on this replica is aborted; a task on another replica stops at its next `step` or `budget` event once it sees the job is no longer running. Answers the updated `AskRunSummary`. A missing or another person's id is a `404` `no such Agent run`; one that already ended is a `409` `the Agent run already ended`. Every answer carries `Cache-Control: no-store`.",
         "operationId": "ask_run_cancel",
         "parameters": [
           {
@@ -2741,7 +3049,7 @@
           "public"
         ],
         "summary": "`GET /api/ask/runs/{id}/events` — reattach to one run as SSE.",
-        "description": "Reattaches to one of the caller's own Agent runs as a `text/event-stream`, reading Nova's Postgres: it first replays every event the run recorded in `seq` order — `step` with one `AskStep`, `budget` with one `TaskBudgetStatus`, then the terminal `answer` with the `AskAnswer` or `error` with `{\"error\": ..., \"status\": ...}` — then polls the table every 500 ms until the terminal event or the job is no longer `running`, and closes. A finished run replays its recorded events and closes; there is no `run` event on reattach. A missing id, an expired run (kept 10 minutes after it ended) and another person's run all answer `404` `{\"error\":\"no such Agent run\"}`. A keep-alive comment goes out every 15 seconds and every answer carries `Cache-Control: no-store`.",
+        "description": "Reattaches to one of the caller's own Agent runs as a `text/event-stream`, reading Nova's Postgres: it first replays every event the run recorded in `seq` order — `step` with one `AskStep`, `budget` with one `TaskBudgetStatus`, then the terminal `answer` with the `AskAnswer` or `error` with `{\"error\": ..., \"status\": ...}` — then polls the table every 500 ms until the terminal event or the job is no longer `running`, and closes. The stream also closes after 15 minutes when no terminal event arrived; call `GET …/events` again to reattach for the rest. A finished run replays its recorded events and closes; there is no `run` event on reattach. A missing id, an expired run (kept 10 minutes after it ended) and another person's run all answer `404` `{\"error\":\"no such Agent run\"}`. A keep-alive comment goes out every 15 seconds and every answer carries `Cache-Control: no-store`.",
         "operationId": "ask_run_events",
         "parameters": [
           {
@@ -2814,7 +3122,7 @@
           "public"
         ],
         "summary": "The same question as `/api/ask`, answered as it happens (D1 of stardelt/stardelt#2418):\nthe body is `/api/ask`'s, and the answer is `text/event-stream`:",
-        "description": "The same question as `/api/ask`, with the same body and the same answer, as a `text/event-stream`: one `step` event — one `AskStep`, exactly as the answer's `steps` carries it — the moment a tool call of an agent answer returned; `budget` events carrying one `TaskBudgetStatus` as the task starts and after every model call, tool call and proposal (the task budget is 16 model calls, 24 tool calls, 3 plans and 10 minutes — the endpoint's `maxModelCalls`, `maxToolCalls`, `maxProposals` and `maxMinutes` lower them; approval continues the same task with a read-back and the same budget); then one `answer` event with the `AskAnswer` that `/api/ask` would answer; or one `error` event, `{\"error\": \"<sentence>\", \"status\": <code>}`, in place of the `answer` when the question is refused or the model does not answer (the status is the one `/api/ask` would answer with). The first event is `run`, `{\"id\": \"...\", \"conversation\": <request.conversation or null>, \"startedAt\": \"<RFC3339 UTC seconds>\"}`. A person may have at most three running Agent questions at once: a fourth answers `429` `{\"error\":\"three Agent questions are already running; wait for one to finish\"}` without opening a stream. A keep-alive comment every 15 s. Every answer carries `Cache-Control: no-store`, and the rules of `/api/ask` — metadata only, the endpoint's URL and key never leaving the call — hold unchanged.",
+        "description": "The same question as `/api/ask`, with the same body and the same answer, as a `text/event-stream`: one `step` event — one `AskStep`, exactly as the answer's `steps` carries it — the moment a tool call of an agent answer returned; `budget` events carrying one `TaskBudgetStatus` as the task starts and after every model call, tool call and proposal (the task budget is 16 model calls, 24 tool calls, 3 plans and 10 minutes — the endpoint's `maxModelCalls`, `maxToolCalls`, `maxProposals` and `maxMinutes` lower them; approval continues the same task with a read-back and the same budget); then one `answer` event with the `AskAnswer` that `/api/ask` would answer; or one `error` event, `{\"error\": \"<sentence>\", \"status\": <code>}`, in place of the `answer` when the question is refused or the model does not answer (the status is the one `/api/ask` would answer with). The first event is `run`, `{\"id\": \"...\", \"conversation\": <request.conversation or null>, \"startedAt\": \"<RFC3339 UTC seconds>\"}`. A person may have at most three running Agent questions at once: a fourth answers `429` `{\"error\":\"three Agent questions are already running; wait for one to finish\"}` without opening a stream. In `agent` mode the plan is SQL-first (anything that can be said in SQL is proposed as SQL): a SQL step is `change` (`INSERT`, `UPDATE`, `DELETE` with `WHERE`, `MERGE`, `CREATE TABLE … AS`), `destructive` (`DROP`, `TRUNCATE`, `DELETE` without `WHERE`, `ALTER … DROP`, `CREATE OR REPLACE` over an existing object; the card shows it red and the person must type the object's name; it must name its catalog and on a production catalog only an administrator may propose it) or `never` (`GRANT`, `REVOKE` and role/access statements, refused with `access is managed on the Catalog resource, not with SQL`; a statement that cannot be parsed is refused with `this statement cannot be proposed`). A keep-alive comment every 15 s. Every answer carries `Cache-Control: no-store`, and the rules of `/api/ask` — metadata only, the endpoint's URL and key never leaving the call — hold unchanged.",
         "operationId": "ask_stream",
         "parameters": [
           {
@@ -17750,6 +18058,47 @@
           }
         }
       },
+      "AgentJobProposalState": {
+        "type": "object",
+        "description": "One plan's state for the pod job polling its decision.",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "observation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the model continues from, present for `approved`, `rejected` and `expired`."
+          },
+          "state": {
+            "type": "string",
+            "description": "`pending`, `approved`, `rejected`, `expired`, `cancelled` or `failed`."
+          }
+        }
+      },
+      "AgentJobProposeRequest": {
+        "type": "object",
+        "description": "`POST /api/agent-jobs/{id}/propose` body: the plan a pod job's model proposes.",
+        "required": [
+          "steps",
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the model proposes the plan, at most 500 characters."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "The plan's steps (1 to 5, same shapes as `propose_actions`): SQL, tool or operation."
+          }
+        }
+      },
       "AgentPlan": {
         "type": "object",
         "description": "One of the caller's plans as the Proposals page lists it (#123): the plan, how it stands\nand, once decided, how it ended.",
@@ -17819,6 +18168,37 @@
               "$ref": "#/components/schemas/AskTurn"
             },
             "description": "The conversation so far, oldest first, at most 10 turns."
+          }
+        }
+      },
+      "AgentPodJobRequest": {
+        "type": "object",
+        "description": "`POST /api/agent-pods/{name}/jobs` body: the task to run on the caller's pod.",
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "The task, 1 to 2000 characters."
+          }
+        }
+      },
+      "AgentPodJobStarted": {
+        "type": "object",
+        "description": "The pod job `POST /api/agent-pods/{name}/jobs` started.",
+        "required": [
+          "id",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The job's id: `GET /api/ask/runs/{id}/events` replays it and `/cancel` cancels it."
+          },
+          "state": {
+            "type": "string",
+            "description": "Always `running`."
           }
         }
       },
@@ -18256,7 +18636,7 @@
           },
           "mode": {
             "type": "string",
-            "description": "`ask`, `agent` or `sql`: `ask` when the model used the read-only tools, `agent` when\nit may also propose a plan (`propose_actions`: SQL changes and `pipeline_start` runs whose steps may also\nwrite documentation, evals and notebooks outside production), `sql` for one checked statement."
+            "description": "`ask`, `agent` or `sql`: `ask` when the model used the read-only tools, `agent` when\nit may also propose a plan (`propose_actions`: SQL steps, `change` or `destructive`,\nplus tool and operation steps, whose steps may also write documentation, evals and\nnotebooks outside production), `sql` for one checked statement."
           },
           "model": {
             "type": "string"
@@ -18516,7 +18896,7 @@
               "string",
               "null"
             ],
-            "description": "`mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint can use tools\nand Nova's MCP endpoint is on, and `sql` otherwise. In `ask` mode the model gets the\nread-only tools and the `stardelt:read` scope only, and it cannot propose a change. In\n`agent` mode it may also propose a plan (`propose_actions`: 1 to 5 SQL changes and\n`pipeline_start` runs) whose steps may also write documentation, evals and notebooks outside production."
+            "description": "`mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint can use tools\nand Nova's MCP endpoint is on, and `sql` otherwise. In `ask` mode the model gets the\nread-only tools and the `stardelt:read` scope only, and it cannot propose a change. In\n`agent` mode it may also propose a plan (`propose_actions`: 1 to 5 steps — SQL steps,\n`change` or `destructive`, plus tool and operation steps) whose steps may also write\ndocumentation, evals and notebooks outside production."
           },
           "previous": {
             "oneOf": [
@@ -22913,7 +23293,7 @@
           },
           "readableAsCatalog": {
             "type": "boolean",
-            "description": "Render this connection as a read-only catalog in the query engines (`src_<name>`).\nOnly a group `postgresql` connection with `config.database`, a group `iceberg-rest`\nconnection with `config.uri` and `config.warehouse`, or a group `delta` connection with\n`config.hiveMetastoreUri`, may set it (stardelt#1895, #71, #81)."
+            "description": "Render this connection as a read-only catalog in the query engines (`src_<name>`).\nOnly a group `postgresql` connection with `config.database`, a group `iceberg-rest`\nconnection with `config.uri` and `config.warehouse`, or a group `delta` connection with\n`config.hiveMetastoreUri` and its own S3 settings, may set it (stardelt#1895, #71, #81)."
           },
           "refreshInterval": {
             "type": [
