@@ -34,6 +34,7 @@ const sidebars: SidebarsConfig = {
     cat('Bring data in', ['guides/load-and-transfer', 'guides/connections']),
     cat('Schedule and run', ['guides/schedule', 'guides/runs', 'guides/airflow']),
     cat('Streams', ['guides/streams']),
+    cat('Share data', ['guides/delta-sharing']),
   ],
   build: [
     'build',
