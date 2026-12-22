@@ -40,7 +40,7 @@ Create a connection. The values in `secret` are written to the platform's secret
 | `config` | object (map of string) | No |  |  |  |
 | `name` | string | Yes |  |  |  |
 | `ownerGroup` | string (nullable) | No |  |  |  |
-| `readableAsCatalog` | boolean | No |  | Render this connection as a read-only catalog in the query engines (`src_<name>`). Only a group `postgresql` connection with `config.database`, a group `iceberg-rest` connection with `config.uri` and `config.warehouse`, or a group `delta` connection with `config.hiveMetastoreUri`, may set it (stardelt#1895, #71). |  |
+| `readableAsCatalog` | boolean | No |  | Render this connection as a read-only catalog in the query engines (`src_<name>`). Only a group `postgresql` connection with `config.database`, a group `iceberg-rest` connection with `config.uri` and `config.warehouse`, or a group `delta` connection with `config.hiveMetastoreUri` and its own S3 settings, may set it (stardelt#1895, #71). |  |
 | `refreshInterval` | string (nullable) | No |  |  |  |
 | `remoteRef` | string (nullable) | No |  | `secrets.mode: external`: the path of the value in the enterprise store. A request with this carries no values; Nova creates the `Connection` and the operator syncs it. |  |
 | `scope` | string | Yes |  |  | `personal`, `group`, `managed` |

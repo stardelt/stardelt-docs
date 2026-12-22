@@ -59,4 +59,4 @@ A typed connection to an outside system: settings here, the credentials in the s
 - an sftp connection needs config.host and the secret keys user and password or privateKey
 - a kafka connection needs config.bootstrapServers
 - an mlflow connection needs the setting trackingUrl
-- readableAsCatalog needs a group postgresql connection with config.database, a group iceberg-rest connection with config.uri and config.warehouse, or a group delta connection with config.hiveMetastoreUri
+- readableAsCatalog needs a group postgresql connection with config.database, a group iceberg-rest connection with config.uri and config.warehouse, or a group delta connection with config.hiveMetastoreUri, config.s3Endpoint and the secret keys accessKey and secretKey

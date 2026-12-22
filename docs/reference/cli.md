@@ -38,7 +38,7 @@ An agent in your terminal: it reads the catalog and data as you, with the platfo
 
 ### `stardelt agent serve`
 
-Serve the agent over HTTP for the managed pod (no terminal).
+Serve /v1/ask and /v1/jobs over HTTP for the managed pod (no terminal).
 
 | Option | Value | Meaning |
 | --- | --- | --- |
@@ -75,6 +75,9 @@ Write the stardelt kernelspec for VS Code.
 | `--host` | a value | Nova's address (default: STARDELT_NOVA_URL or the stored sign-in). |
 | `--spark-host` | a value | The Spark Connect host (default spark-\<your group's cluster\>.\<Nova's domain\>). |
 | `--cluster` | a value | A group SparkCluster this kernel uses; the host becomes spark-\<cluster\>.\<Nova's domain\>. |
+| `--no-mcp` | — | Skip writing VS Code's mcp.json. |
+| `--workspace` | a value | Write mcp.json inside this workspace's.vscode folder instead of VS Code's user mcp.json. |
+| `--mcp-url` | — | Configure direct HTTP (\<nova\>/api/mcp) instead of the default stardelt mcp stdio bridge. |
 
 ## `stardelt sql`
 
