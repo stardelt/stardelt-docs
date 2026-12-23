@@ -99,8 +99,8 @@ and — on each container — `allowPrivilegeEscalation: false` with `capabiliti
 user by number: Spark and the StreamApp driver 185, Trino and Superset 1000, Airflow 50000, Nova,
 the operator and OpenFGA 65532, OpenBao 100, Reloader 65534.
 
-Measured on 2026-11-23 with `NS=stardelt make verify-pod-security` against a full lab install:
-`PASS (74 admitted by restricted: 49 of 49 pod(s) and 25 of 25 CronJob template(s), 0 known
+Measured on 2026-12-23 with `NS=stardelt make verify-pod-security` against a full lab install:
+`PASS (60 admitted by restricted: 44 of 44 pod(s) and 16 of 16 CronJob template(s), 0 known
 exceptions)`.
 
 | Component | Pods | Declared by | `restricted` |
@@ -134,8 +134,8 @@ exceptions)`.
 | Postgres `keycloak-pg` | `keycloak-pg-1` (1) | chart default | yes |
 | Postgres `lakekeeper-pg` | `lakekeeper-pg-1` (1) | chart default | yes |
 | Postgres `openfga-pg` | `openfga-pg-1` (1) | chart default | yes |
-| Postgres `airflow-postgresql` | `airflow-postgresql-0` (1) | chart default | yes |
-| Postgres `superset-postgresql` | `superset-postgresql-0` (1) | chart default | yes |
+| Postgres `airflow-pg` | `airflow-pg-1` (1) | chart default | yes |
+| Postgres `superset-pg` | `superset-pg-1` (1) | chart default | yes |
 | CloudNative-PG, Strimzi, Spark operator (controller and webhook), External Secrets | seven pods (7) | chart default | yes |
 | Jobs: group-roles, backups, maintenance | `airflow-group-roles-…`, `lakehouse-backup-…`, `maint-…` (0) | `make platform`, the operator | yes |
 
