@@ -82,7 +82,7 @@ Change a pipeline Nova created (`app.kubernetes.io/managed-by: stardelt-nova`) a
 | `schedule.timezone` | string | Yes |  |  |  |
 | `sql` | string | No |  | The statement of a statement pipeline; a notebook pipeline refuses it. |  |
 | `tasks` | array of object (nullable) | No |  | A whole task list instead of one `run` task: 1 to 30 tasks, each a statement, a pinned notebook, a python, dbt or agent task, SQL checks or a Spark graph, with dependencies. Exclusive with `sql` and `notebook`. |  |
-| `tasks[].agent` | object (map of any) | No |  | An agent task instead of a statement, a notebook, a python task, a dbt run, SQL checks or a Spark graph: exactly one of the seven. |  |
+| `tasks[].agent` | object (map of any) | No |  | An agent task instead of a statement, a notebook, a python task, a dbt run, SQL checks or a Spark graph: exactly one of the eight. |  |
 | `tasks[].agent.budget` | object (map of any) | Yes |  | The hard ceilings of the task. |  |
 | `tasks[].agent.budget.maxMinutes` | integer | Yes |  | 1 to 1440. | format `int32` |
 | `tasks[].agent.budget.maxModelTokens` | integer | Yes |  | 1 to 10000000. | format `int32` |
@@ -91,7 +91,7 @@ Change a pipeline Nova created (`app.kubernetes.io/managed-by: stardelt-nova`) a
 | `tasks[].agent.image` | string | No |  | `default` (the platform-built image) or `ghcr.io/stardelt/agent`, by tag, by digest or both. |  |
 | `tasks[].agent.model` | string | No |  | `default` (the calling group's default `ModelEndpoint`) or a `ModelEndpoint` name. |  |
 | `tasks[].agent.tools` | array of string | No |  | Tools from `catalog`, `sql_read`, `sql_explain`, `pipeline_logs`, `propose`; empty means all. |  |
-| `tasks[].dbt` | object (map of any) | No |  | A `dbt` run instead of a statement or a notebook: exactly one of the seven. |  |
+| `tasks[].dbt` | object (map of any) | No |  | A `dbt` run instead of a statement or a notebook: exactly one of the eight. |  |
 | `tasks[].dbt.batches` | array of string (nullable) | No |  | 1 to 8 selectors, run in order (`config.batches` as the JSON array text). |  |
 | `tasks[].dbt.project` | string | Yes |  | A directory name under `/opt/dbt/projects` in the tool image. |  |
 | `tasks[].dbt.projectSha256` | string (nullable) | No |  | Lower-case hex SHA-256 of that archive's bytes. |  |
@@ -99,9 +99,13 @@ Change a pipeline Nova created (`app.kubernetes.io/managed-by: stardelt-nova`) a
 | `tasks[].dbt.select` | string (nullable) | No |  |  |  |
 | `tasks[].dbt.threads` | integer (nullable) | No |  | 1 to 16; omitted is 4. | min 0; format `int32` |
 | `tasks[].dbt.vars` | object (map of string) (nullable) | No |  |  |  |
+| `tasks[].deltaSnapshot` | object (map of any) | No |  | A `delta-snapshot` import instead of a statement, a notebook, a python task, a dbt run, SQL checks, a Spark graph or an agent task: exactly one of the eight. |  |
+| `tasks[].deltaSnapshot.source` | string | Yes |  |  |  |
+| `tasks[].deltaSnapshot.target` | string | Yes |  |  |  |
+| `tasks[].deltaSnapshot.targetLocation` | string | Yes |  |  |  |
 | `tasks[].dependsOn` | array of string | No |  | Names of the tasks that must succeed first; at most 8, each a task of this list. |  |
 | `tasks[].name` | string | Yes |  | Unique within the pipeline: `[a-z0-9][a-z0-9_-]{0,62}` (the CRD also accepts capitals). |  |
-| `tasks[].notebook` | object | No |  | A published notebook version to run instead: exactly one of the seven. |  |
+| `tasks[].notebook` | object | No |  | A published notebook version to run instead: exactly one of the eight. |  |
 | `tasks[].notebook.connection` | string (nullable) | No |  | The `Connection` whose secret fields the task pod receives as `CONN_<NAME>_<KEY>` (the CRD's `tasks[].connection`). Omitted: the pod gets no connection variable. Nova checks the shape only; whether the connection exists, is Ready, is of this group and is in its `usableBy` is the loader's job, and its sentence is the one the task log shows. |  |
 | `tasks[].notebook.name` | string | Yes |  | `<group>/<name>` is the object key; the group is the pipeline's `ownerGroup`, so a notebook of another group can never be named. |  |
 | `tasks[].notebook.objectVersion` | string | Yes |  | The S3 object version, never a branch or a tag: exactly the bytes a person published. |  |
@@ -110,17 +114,17 @@ Change a pipeline Nova created (`app.kubernetes.io/managed-by: stardelt-nova`) a
 | `tasks[].python.file` | string | Yes |  | The `.py` file name under the pipeline's `ownerGroup`, as `notebooks_publish` stored it. |  |
 | `tasks[].python.objectVersion` | string | Yes |  | The S3 object version, never a branch or a tag. |  |
 | `tasks[].python.params` | object (map of string) | No |  | The run's parameters, written as the task's `config.params` JSON object string. |  |
-| `tasks[].quality` | object | No |  | SQL assertions instead of a statement, a notebook or a dbt run: exactly one of the seven. |  |
+| `tasks[].quality` | object | No |  | SQL assertions instead of a statement, a notebook or a dbt run: exactly one of the eight. |  |
 | `tasks[].quality.checks` | array of object | Yes |  | 1 to 50 SQL assertions; a check passes when its query returns no rows. |  |
 | `tasks[].quality.checks[].name` | string | Yes |  | `[A-Za-z0-9][A-Za-z0-9_-]{0,62}` and unique within the task. |  |
 | `tasks[].quality.checks[].severity` | string (nullable) | No |  | `error` fails the run, `warn` only logs it; omitted is `error`. |  |
 | `tasks[].quality.checks[].sql` | string | Yes |  | The assertion: it passes when the query returns no rows. |  |
-| `tasks[].sparkPipeline` | object | No |  | A declared Spark graph instead of a statement, a notebook, a dbt run or SQL checks: exactly one of the seven. |  |
+| `tasks[].sparkPipeline` | object | No |  | A declared Spark graph instead of a statement, a notebook, a dbt run or SQL checks: exactly one of the eight. |  |
 | `tasks[].sparkPipeline.files` | object (map of string) | No |  | The graph's files, relative path to text; at most 64 files of 64 KiB each, the whole graph at most 256 KiB. `spark-pipeline.yml` must be one of them. |  |
 | `tasks[].sparkPipeline.fullRefresh` | array of string (nullable) | No |  | Datasets to rebuild from scratch; 1 to 32 names. |  |
 | `tasks[].sparkPipeline.project` | string | Yes |  | The bundle directory that holds `spark-pipeline.yml`. |  |
 | `tasks[].sparkPipeline.refresh` | string (nullable) | No |  | `incremental` (the default) or `full`. |  |
-| `tasks[].sql` | string | No |  | The statement to run; exactly one of this, `notebook`, `python`, `dbt`, `quality`, `sparkPipeline` and `agent` is given. |  |
+| `tasks[].sql` | string | No |  | The statement to run; exactly one of this, `notebook`, `python`, `dbt`, `quality`, `sparkPipeline`, `agent` and `deltaSnapshot` is given. |  |
 | `tasks[].writes` | array of string | No |  | The tables a `sql`, `spark-pipeline` or `notebook` task writes, as `catalog.schema.table`; at most 16. `spec.publish: wap` audits exactly these tables. |  |
 | `triggers` | array of object (nullable) | No |  | Tables whose update starts the run (`spec.triggers`). At most one entry, 1 to 10 tables, and not together with `schedule`; omitted means none. |  |
 | `triggers[].mode` | string (nullable) | No |  |  |  |
