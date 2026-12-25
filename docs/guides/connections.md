@@ -397,7 +397,8 @@ SELECT * FROM src_lakehouse.<schema>.<table>
 (a few minutes), `stardelt sql "SHOW SCHEMAS FROM src_lakehouse"` lists the schemas.
 
 `src_*` source catalogs are queryable in SQL and hidden from the managed Iceberg warehouse catalog
-browser. Teams can copy a table into a managed Iceberg catalog with:
+browser. Teams can import a table into a managed Iceberg catalog with a `delta-snapshot` Pipeline
+task (no data copy, below) or copy it with:
 
 ```sql
 CREATE TABLE <catalog>.<schema>.<table> AS SELECT * FROM src_lakehouse.<schema>.<table>
@@ -407,6 +408,54 @@ See [Schedule SQL and notebooks](./schedule).
 
 **Limits** — read-only; Trino only today (Spark sessions do not see `src_<name>` yet); one catalog
 per connection; owner-group scope only; only where platform identity sign-in is on.
+
+## Snapshot a Delta Lake table into Iceberg without copying
+
+A `delta-snapshot` task in a Pipeline runs the `ghcr.io/stardelt/delta-snapshot:demo` tool image as
+the pipeline's group principal and imports a frozen Delta Lake table zero-copy into a new empty
+Iceberg table location, leaving the Delta files in place. It needs the group principal, so the
+pipeline names `ownerGroup` and `runAs`.
+
+```yaml
+spec:
+  ownerGroup: analytics
+  runAs: pipeline-analytics
+  tasks:
+    - name: snapshot-orders
+      kind: delta-snapshot
+      config:
+        source: s3://warehouse/delta/orders
+        target: playground.gold.orders_snapshot
+        targetLocation: s3://warehouse/iceberg/orders_snapshot
+```
+
+`targetLocation` must be a separate empty location, not equal to, inside or above `source`. The
+target namespace must already exist.
+
+**When the snapshot refuses** — a Delta table whose protocol is above `(1, 2)` (for example column
+mapping `(2, 7)` or deletion vectors `(3, 7)`) is refused before any catalog write with
+`InvalidProtocolVersionException: Delta protocol version (2,7) is too new for this version of Delta Standalone Reader/Writer (1,2)`.
+Such a table needs a copy:
+
+```sql
+CREATE TABLE <catalog>.<schema>.<table> AS SELECT * FROM src_<name>.<schema>.<table>
+```
+
+The task refuses a config with:
+
+| Message | What it means |
+|---|---|
+| `a delta-snapshot task needs config.source (s3://<bucket>/<prefix>), config.target (<catalog>.<namespace>.<table>) and config.targetLocation (s3://<bucket>/<prefix>)` | One of the three config keys is missing. |
+| `a delta-snapshot task accepts only config.source, config.target and config.targetLocation` | The config has another key. |
+| `delta-snapshot config.source and config.targetLocation must be s3://<bucket>/<prefix> locations` | `source` or `targetLocation` is not an `s3://` location. |
+| `delta-snapshot config.target must be <catalog>.<namespace>.<table>` | `target` is not a three-part name. |
+| `delta-snapshot config.targetLocation must be a separate empty location, not the source, inside it or above it` | `targetLocation` equals, is inside, or is above `source`. |
+
+**Limits** — the Iceberg table shares the Delta source files, so a later write or delete on the
+Delta side breaks it: freeze or stop Delta writers first, or copy the table instead. The imported
+snapshots are pinned by tags, so `expire_snapshots` does not remove them, and `$history` shows only
+the current snapshot. The target namespace must already exist; `src_<name>` read-in-place is Trino
+only today.
 
 ## When it does not work
 
