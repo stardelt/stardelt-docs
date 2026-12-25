@@ -397,8 +397,10 @@ SELECT * FROM src_lakehouse.<schema>.<table>
 (a few minutes), `stardelt sql "SHOW SCHEMAS FROM src_lakehouse"` lists the schemas.
 
 `src_*` source catalogs are queryable in SQL and hidden from the managed Iceberg warehouse catalog
-browser. Teams can import a table into a managed Iceberg catalog with a `delta-snapshot` Pipeline
-task (no data copy, below) or copy it with:
+browser. Teams can import a table into a managed Iceberg catalog with a
+[`delta-snapshot`](#snapshot-a-delta-lake-table-into-iceberg-without-copying) Pipeline task (no
+data copy), or with a [`delta-copy`](#copy-a-delta-lake-table-into-iceberg) task for a table whose
+protocol the snapshot refuses; or copy it with:
 
 ```sql
 CREATE TABLE <catalog>.<schema>.<table> AS SELECT * FROM src_lakehouse.<schema>.<table>
@@ -435,7 +437,7 @@ target namespace must already exist.
 **When the snapshot refuses** — a Delta table whose protocol is above `(1, 2)` (for example column
 mapping `(2, 7)` or deletion vectors `(3, 7)`) is refused before any catalog write with
 `InvalidProtocolVersionException: Delta protocol version (2,7) is too new for this version of Delta Standalone Reader/Writer (1,2)`.
-Such a table needs a copy:
+Such a table needs a copy with a [`delta-copy`](#copy-a-delta-lake-table-into-iceberg) task or SQL:
 
 ```sql
 CREATE TABLE <catalog>.<schema>.<table> AS SELECT * FROM src_<name>.<schema>.<table>
@@ -456,6 +458,52 @@ Delta side breaks it: freeze or stop Delta writers first, or copy the table inst
 snapshots are pinned by tags, so `expire_snapshots` does not remove them, and `$history` shows only
 the current snapshot. The target namespace must already exist; `src_<name>` read-in-place is Trino
 only today.
+
+## Copy a Delta Lake table into Iceberg
+
+A `delta-copy` task in a Pipeline runs the `ghcr.io/stardelt/delta-copy:demo` tool image as the
+pipeline's group principal and copies a Delta Lake table into a new self-contained Iceberg table
+with a row-count check, leaving the Delta source untouched; the two tables share no files. It
+reads a Delta table of any protocol, including column mapping `(2, 7)` and deletion vectors
+`(3, 7)`, which the snapshot refuses. It needs the group principal, so the pipeline names
+`ownerGroup` and `runAs`; without them it refuses with
+`a delta-copy task runs as the group principal of its pipeline: set ownerGroup and runAs`.
+
+```yaml
+spec:
+  ownerGroup: analytics
+  runAs: pipeline-analytics
+  tasks:
+    - name: copy-orders
+      kind: delta-copy
+      config:
+        source: s3://warehouse/delta/orders
+        target: playground.gold.orders_copy
+        targetLocation: s3://warehouse/iceberg/orders_copy
+```
+
+`targetLocation` must be a separate empty location, not equal to, inside or above `source`. The
+target namespace must already exist.
+
+The task refuses a config with:
+
+| Message | What it means |
+|---|---|
+| `a delta-copy task needs config.source (s3://<bucket>/<prefix>), config.target (<catalog>.<namespace>.<table>) and config.targetLocation (s3://<bucket>/<prefix>)` | One of the three config keys is missing. |
+| `a delta-copy task accepts only config.source, config.target and config.targetLocation` | The config has another key. |
+| `delta-copy config.source and config.targetLocation must be s3://<bucket>/<prefix> locations` | `source` or `targetLocation` is not an `s3://` location. |
+| `delta-copy config.target must be <catalog>.<namespace>.<table>` | `target` is not a three-part name. |
+| `delta-copy config.targetLocation must be a separate empty location, not the source, inside it or above it` | `targetLocation` equals, is inside, or is above `source`. |
+
+**When the copy fails** — exit 3 when there is no Delta log at the source location; exit 4 when
+the target namespace does not exist (it is never created); exit 5 when the row count differs,
+with `row count mismatch: source=<n> copied=<m>`, and the table is left for inspection.
+
+On success it prints
+`copied <source> -> <catalog>.<namespace>.<table> (rows=<n>, location=<target-location>)`.
+
+**Limits** — it copies every row, so use a `delta-snapshot` when the table's protocol allows. A
+re-run needs a new empty target location and table.
 
 ## When it does not work
 
