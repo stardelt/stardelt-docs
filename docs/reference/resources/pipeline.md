@@ -51,7 +51,7 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 | `spec.tasks[].dependsOn` | array of string | No |  | Names of the tasks that must succeed first. | max 8 |
 | `spec.tasks[].files` | object (map of string) | No |  | The graph's files for a `spark-pipeline` task: relative path to text, `spark-pipeline.yml` and its sources. Empty on every other kind. The loader caps one file at 64 KiB and a whole graph at 256 KiB; the schema caps the count and each file's length. | max 64 |
 | `spec.tasks[].fullRefresh` | array of string | No |  | Datasets to rebuild from scratch on every run; only a `spark-pipeline` task. | max 32 |
-| `spec.tasks[].kind` | string | Yes |  | What a pipeline task does — the task contract behind `Pipeline`. `sql`, `notebook` (scheduled jobs phases J0 and J1), `python` (a published `.py` file), `dbt`, `quality`, `spark-pipeline` run today; `agent` and `delta-snapshot` declare their contracts here and run in later slices. | `sql`, `notebook`, `python`, `dbt`, `quality`, `spark-pipeline`, `agent`, `delta-snapshot` |
+| `spec.tasks[].kind` | string | Yes |  | What a pipeline task does — the task contract behind `Pipeline`. `sql`, `notebook` (scheduled jobs phases J0 and J1), `python` (a published `.py` file), `dbt`, `quality`, `spark-pipeline` run today; `agent`, `delta-snapshot` (#81, slice 3) and `delta-copy` (#81, slice 3b) declare their contracts here. | `sql`, `notebook`, `python`, `dbt`, `quality`, `spark-pipeline`, `agent`, `delta-snapshot`, `delta-copy` |
 | `spec.tasks[].name` | string | Yes |  | Unique within the pipeline; becomes the task id in the engine. | min 1, max 63; pattern `^[A-Za-z0-9][A-Za-z0-9_-]*$` |
 | `spec.tasks[].project` | string (nullable) | No |  | The declared graph a `spark-pipeline` task runs: a directory of the bundle that holds `spark-pipeline.yml` and its sources. Absent on every other kind. | min 1, max 128; pattern `^[A-Za-z0-9][A-Za-z0-9._/-]*$` |
 | `spec.tasks[].refresh` | string (nullable) | No |  | `incremental` (the default) or `full`; only a `spark-pipeline` task. | `incremental`, `full`, `null` |
@@ -100,6 +100,8 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 - notebook params must be a JSON object string of at most 4096 characters
 - a delta-snapshot task needs config.source (s3://\<bucket\>/\<prefix\>), config.target (\<catalog\>.\<namespace\>.\<table\>) and config.targetLocation (s3://\<bucket\>/\<prefix\>)
 - a delta-snapshot task accepts only config.source, config.target and config.targetLocation
+- a delta-copy task needs config.source (s3://\<bucket\>/\<prefix\>), config.target (\<catalog\>.\<namespace\>.\<table\>) and config.targetLocation (s3://\<bucket\>/\<prefix\>)
+- a delta-copy task accepts only config.source, config.target and config.targetLocation
 - a sql task cannot name a connection: it runs inside the engine
 - only a sql, notebook or spark-pipeline task declares writes
 - writes must be catalog.schema.table
