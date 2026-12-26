@@ -21,7 +21,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/agent-calls](agent-calls.md) | 1 |
 | [/api/agent-jobs](agent-jobs.md) | 2 |
 | [/api/agent-pods](agent-pods.md) | 1 |
-| [/api/ask](ask.md) | 17 |
+| [/api/ask](ask.md) | 18 |
 | [/api/auth](auth.md) | 1 |
 | [/api/catalog](catalog.md) | 24 |
 | [/api/compute](compute.md) | 4 |
