@@ -333,6 +333,35 @@ Keeps one of the caller's own conversations (`pinned: true`) or lets it fall off
 | `500` | The conversation was not pinned |
 | `503` | No state store |
 
+## POST /api/ask/jobs
+
+Operation id `ask_jobs_create`: in Python `client.call("ask_jobs_create", …)`, on the command line `stardelt api ask_jobs_create`.
+
+`POST /api/ask/jobs` — start one durable, propose-only Agent job in the background.
+
+Starts one durable autonomous Agent job in propose-only `agent` mode and answers `202 Accepted` immediately with its `AskRunSummary` (`id`, `state: "running"`, `origin`, `executor`, `startedAt`). The job runs the same Ask/Agent loop as `/api/ask/stream` in a background task, records its `step` and `budget` events in `agent_job_event` with the same heartbeat lease and abort handle, and never auto-approves a write: any plan from `propose_actions` is a normal pending `agent_action` linked to the job's `pendingAction` for a person to review in Nova. `goal` is 1 to 2000 characters after trimming. `endpoint` names the `ModelEndpoint` that answers; absent or `auto` uses auto mode. `origin` is `autonomous` (the default) or `mcp`; any other value is a `400`. `origin` is caller-declared (advisory) attribution, not verified by Nova. The caller must be allowed Agent mode (the same groups and endpoint rules as `/api/ask/stream`), and at most three running Agent questions per person apply: a fourth is a `429` `three Agent questions are already running; wait for one to finish`. Every answer carries `Cache-Control: no-store`.
+
+**Request body**
+
+| Field | Type | Required | Default | Description | Constraints |
+| --- | --- | --- | --- | --- | --- |
+| `endpoint` | string (nullable) | No |  | The `ModelEndpoint` that answers; absent or `auto` uses auto mode. |  |
+| `goal` | string | Yes |  | The goal the Agent works toward, 1 to 2000 characters after trimming. |  |
+| `origin` | string (nullable) | No |  | Where the job came from: `autonomous` (the default) or `mcp`. Caller-declared attribution, not verified by Nova. |  |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `202` | The job was registered and is running in the background |
+| `400` | `goal` is empty or longer than 2000 characters, `origin` is not `autonomous` or `mcp`, the named endpoint cannot answer Ask now, the model cannot use tools, or Nova's MCP endpoint is off |
+| `401` | Not signed in |
+| `403` | The caller or the named endpoint is not allowed Agent mode |
+| `429` | The caller already has three running Agent questions |
+| `500` | The Agent job was not started |
+| `502` | The cluster did not answer the ModelEndpoint list |
+| `503` | No state store, or no model endpoint is connected |
+
 ## GET /api/ask/runs
 
 Operation id `ask_runs_list`: in Python `client.call("ask_runs_list", …)`, on the command line `stardelt api ask_runs_list`.

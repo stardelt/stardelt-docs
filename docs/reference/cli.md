@@ -36,6 +36,18 @@ An agent in your terminal: it reads the catalog and data as you, with the platfo
 | `--once` | `QUESTION` | Answer one question and exit (0 on an answer, 1 on an error). |
 | `--max-steps` | a value | Model calls per question (default: the harness_config inline budget). |
 
+### `stardelt agent run`
+
+Start a propose-only autonomous Agent job in the background.
+
+| Argument | Meaning |
+| --- | --- |
+| `goal` | The goal the Agent works toward (1 to 2000 characters). |
+
+| Option | Value | Meaning |
+| --- | --- | --- |
+| `--wait` | — | Follow the job's events until it answers or fails. |
+
 ### `stardelt agent serve`
 
 Serve /v1/ask and /v1/jobs over HTTP for the managed pod (no terminal).
