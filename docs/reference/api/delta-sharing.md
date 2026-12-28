@@ -81,6 +81,32 @@ Delta Sharing discovery: list the table names in one schema of a share, sorted b
 | `502` | The cluster or state store did not answer |
 | `503` | Nova has no cluster connection or state store |
 
+## GET /api/delta-sharing/shares/\{share\}/schemas/\{schema\}/tables/\{table\}/metadata
+
+Operation id `delta_sharing_table_metadata`: in Python `client.call("delta_sharing_table_metadata", …)`, on the command line `stardelt api delta_sharing_table_metadata`.
+
+`GET /api/delta-sharing/shares/{share}/schemas/{schema}/tables/{table}/metadata`: the table's protocol and metadata as newline-delimited JSON.
+
+Delta Sharing metadata: answer the table as `application/x-ndjson`: a `protocol` line and a `metaData` line, with the current version in the `Delta-Table-Version` header. The caller sends the recipient's `stsh_` bearer token (`Authorization: Bearer <recipient token>`, never the platform token).
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `schema` | path | string | Yes | Schema name |
+| `share` | path | string | Yes | Share name |
+| `table` | path | string | Yes | Table name |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The protocol and metadata lines as newline-delimited JSON |
+| `401` | Missing or unknown recipient token |
+| `403` | The recipient is expired, the caller's address is not allowed or the share is not granted to the recipient |
+| `404` | No such share or table |
+| `503` | Nova has no cluster connection or state store |
+
 ## POST /api/delta-sharing/shares/\{share\}/schemas/\{schema\}/tables/\{table\}/query
 
 Operation id `delta_sharing_query`: in Python `client.call("delta_sharing_query", …)`, on the command line `stardelt api delta_sharing_query`.
@@ -109,3 +135,29 @@ Delta Sharing query: answer the current snapshot of one table as `application/x-
 | `409` | The table has Iceberg v2 delete files and is refused |
 | `502` | The cluster, catalog or object store did not answer |
 | `503` | Nova has no cluster connection, state store or share storage |
+
+## GET /api/delta-sharing/shares/\{share\}/schemas/\{schema\}/tables/\{table\}/version
+
+Operation id `delta_sharing_table_version`: in Python `client.call("delta_sharing_table_version", …)`, on the command line `stardelt api delta_sharing_table_version`.
+
+`GET /api/delta-sharing/shares/{share}/schemas/{schema}/tables/{table}/version`: the table's current version in the `Delta-Table-Version` header.
+
+Delta Sharing version: answer the current table version in the `Delta-Table-Version` header with an empty body. The caller sends the recipient's `stsh_` bearer token (`Authorization: Bearer <recipient token>`, never the platform token).
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `schema` | path | string | Yes | Schema name |
+| `share` | path | string | Yes | Share name |
+| `table` | path | string | Yes | Table name |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The current table version in the `Delta-Table-Version` header and an empty body |
+| `401` | Missing or unknown recipient token |
+| `403` | The recipient is expired, the caller's address is not allowed or the share is not granted to the recipient |
+| `404` | No such share or table |
+| `503` | Nova has no cluster connection or state store |

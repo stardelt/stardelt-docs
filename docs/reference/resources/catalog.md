@@ -17,6 +17,10 @@ A data domain: a catalog with its storage location, an owner group and grants.
 | --- | --- | --- | --- | --- | --- |
 | `spec.description` | string (nullable) | No |  |  | max 500 |
 | `spec.displayName` | string (nullable) | No |  |  | max 100 |
+| `spec.external` | object (nullable) | No |  | The remote Iceberg REST catalog to read; only valid with `source: external`. |  |
+| `spec.external.connectionRef` | string | Yes |  | Name of a group `iceberg-rest` `Connection` in the same namespace that holds the remote catalog URI, warehouse name, and OIDC/token credentials. | min 1, max 63; pattern `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$` |
+| `spec.external.environment` | string (nullable) | No |  | Optional source environment label shown in Nova (e.g. `prod`, `eu-central`). | min 1, max 40; pattern `^[a-z0-9][a-z0-9._-]*$` |
+| `spec.external.readOnly` | boolean | No | `true` | Read-only in v1. |  |
 | `spec.grants` | array of object | No | `[]` |  | max 50 |
 | `spec.grants[].group` | string | Yes |  |  | min 1, max 64; pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$` |
 | `spec.grants[].verb` | string | Yes |  | What a grant lets a group do with a catalog. Six verbs exist; `use` belongs to compute (`SqlWarehouse`) and is not a data verb. There is no deny, no `ALL PRIVILEGES` and no per-column verb. | `browse`, `select`, `write`, `create`, `manage` |
@@ -34,6 +38,7 @@ A data domain: a catalog with its storage location, an owner group and grants.
 | `spec.maintenance.schedule` | string | No | `0 2 * * *` | Five-field cron; the default is 02:00 every day. A `Catalog` that keeps this default is staggered by name at reconcile time; any other value is applied verbatim. | pattern `^(\S+\s+){4}\S+$` |
 | `spec.managedAccess` | boolean | No | `false` | True: the owner cannot grant on this catalog; only platform administrators can. |  |
 | `spec.owner` | string | Yes |  | Exactly one group. Ownership means `manage` and does not mean `select`. | min 1, max 64; pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$` |
+| `spec.source` | string | No | `internal` | Where the catalog's data comes from: `internal` (the default) or `external`. | `internal`, `external` |
 | `spec.storage` | object (nullable) | No |  | Where a catalog's data files live. Omitted: the `Lakehouse`'s storage defaults. |  |
 | `spec.storage.bucket` | string (nullable) | No |  | An isolated bucket per catalog. | min 3, max 63; pattern `^[a-z0-9][a-z0-9.-]*[a-z0-9]$` |
 | `spec.storage.credentialSecretRef` | object (nullable) | No |  | The per-catalog storage identity. A reference only: the Secret is never part of this resource. |  |
@@ -68,3 +73,7 @@ A data domain: a catalog with its storage location, an owner group and grants.
 - each group may hold each verb once
 - storage.keyPrefix must not contain .. or //
 - spec.tags names each tag once
+- external catalogs must set spec.external with readOnly: true in v1
+- spec.external is only valid when spec.source is external
+- external catalogs must not set spec.storage
+- external read-only catalogs cannot grant write or create

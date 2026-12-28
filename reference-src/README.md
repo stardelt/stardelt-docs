@@ -4,8 +4,8 @@ Do not edit these files by hand. `npm run sync:reference` rewrites them from the
 
 | Source | Repository | Commit | Synced |
 |---|---|---|---|
-| `schemas/*.json`, `examples/*.yaml` | [`stardelt/stardelt` `operator/`](https://github.com/stardelt/stardelt/tree/main/operator) | `dbb239f5049558138637ec255272b449a7fd3b7e` | 2026-12-26 |
-| `nova-openapi.json` | [`stardelt/stardelt` `nova/`](https://github.com/stardelt/stardelt/tree/main/nova) | `126a4621839b0c951299acb1c7149963d36ae9e6` | 2026-12-26 |
+| `schemas/*.json`, `examples/*.yaml` | [`stardelt/stardelt` `operator/`](https://github.com/stardelt/stardelt/tree/main/operator) | `faa0c808da2d65f5029187c79d743a6d0a1574e8` | 2026-12-28 |
+| `nova-openapi.json` | [`stardelt/stardelt` `nova/`](https://github.com/stardelt/stardelt/tree/main/nova) | `81632a32382d3ac63cf69b0826fa1b24bf44151f` | 2026-12-28 |
 | `cli.json` | [`stardelt/stardelt` `python/`](https://github.com/stardelt/stardelt/tree/main/python) | `d3b82b187906c113acde88ffdc4f2fe7711b4686` | 2026-12-26 |
 
 `npm run gen:reference` turns these snapshots into `docs/reference/`; CI fails when the committed pages and
