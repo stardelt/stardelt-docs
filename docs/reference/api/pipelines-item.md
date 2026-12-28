@@ -258,6 +258,30 @@ Cancel a backfill: Airflow sets its `completedAt` and fails every run that is st
 | `502` | The scheduler or the cluster did not answer |
 | `503` | No cluster connection, or the scheduler is not configured |
 
+## GET /api/pipelines/\{namespace\}/\{name\}/flow
+
+Operation id `pipelines_flow`: in Python `client.call("pipelines_flow", …)`, on the command line `stardelt api pipelines_flow`.
+
+What a pipeline's tasks were observed reading and writing in the last `days` days (default 30, clamped 1 to 365): per-task `reads` and `writes` from finished query-log statements tagged `pipeline=<namespace>/<name>` and `task=<id>`, plus the pipeline-level `inputs` and `outputs` from query-log statements, lineage edges and lineage reads. Internal inspection datasets (`$` branches, `system.*`, `information_schema`) and datasets in catalogs the caller may not browse are left out. At most 200 tasks, 2,000 per-task table rows, 500 pipeline-level query-log table rows and 500 rows per lineage query are read; `truncated` is true when a limit dropped rows. Access is the pipeline's (`load_visible`): an invisible or missing pipeline answers 404. Answers `Cache-Control: no-store`.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `days` | query | integer | No | Days to look back, 1 to 365, default 30 |
+| `name` | path | string | Yes | Pipeline name |
+| `namespace` | path | string | Yes | The Pipeline's namespace (Nova's own) |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The pipeline's observed flow |
+| `401` | No token to sign in with |
+| `404` | No such pipeline for this caller |
+| `502` | The engine did not answer the catalog check |
+| `503` | No cluster connection, the state store is not configured, or the flow is not readable |
+
 ## POST /api/pipelines/\{namespace\}/\{name\}/pause
 
 Operation id `pipelines_pause`: in Python `client.call("pipelines_pause", …)`, on the command line `stardelt api pipelines_pause`.

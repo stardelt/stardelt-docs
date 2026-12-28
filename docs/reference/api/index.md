@@ -42,7 +42,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/openapi.json](openapi.json.md) | 1 |
 | [/api/pipeline-files](pipeline-files.md) | 2 |
 | [/api/pipelines](pipelines.md) | 6 |
-| [one pipeline](pipelines-item.md) | 9 |
+| [one pipeline](pipelines-item.md) | 10 |
 | [/api/pipelines runs](pipelines-runs.md) | 10 |
 | [/api/proposals](proposals.md) | 1 |
 | [/api/query](query.md) | 1 |
