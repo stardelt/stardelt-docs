@@ -33,6 +33,6 @@ Load one generated sample table as the caller. `trips` is the only sample: about
 | `201` | The sample was created; `rows` is its row count |
 | `400` | The engine refused the statement, or the catalog name is invalid |
 | `401` | Not signed in |
-| `403` | The caller may not browse that catalog |
+| `403` | The caller may not browse that catalog, or the catalog is external and read-only |
 | `404` | No such sample, or no such catalog |
 | `502` | The query engine is not reachable |
