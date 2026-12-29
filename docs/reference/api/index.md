@@ -24,6 +24,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/ask](ask.md) | 18 |
 | [/api/auth](auth.md) | 1 |
 | [/api/catalog](catalog.md) | 24 |
+| [/api/catalogs](catalogs.md) | 1 |
 | [/api/compute](compute.md) | 4 |
 | [/api/connections](connections.md) | 12 |
 | [/api/dashboards](dashboards.md) | 4 |
@@ -41,7 +42,7 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/notebooks](notebooks.md) | 7 |
 | [/api/openapi.json](openapi.json.md) | 1 |
 | [/api/pipeline-files](pipeline-files.md) | 2 |
-| [/api/pipelines](pipelines.md) | 6 |
+| [/api/pipelines](pipelines.md) | 7 |
 | [one pipeline](pipelines-item.md) | 10 |
 | [/api/pipelines runs](pipelines-runs.md) | 10 |
 | [/api/proposals](proposals.md) | 1 |
@@ -57,6 +58,6 @@ Every non-2xx answer uses the body shape `{"error": "<sentence>"}`.
 | [/api/superset](superset.md) | 3 |
 | [/api/verified-queries](verified-queries.md) | 2 |
 | [/api/version](version.md) | 1 |
-| [/api/volumes](volumes.md) | 8 |
+| [/api/volumes](volumes.md) | 9 |
 | [/api/warehouses](warehouses.md) | 2 |
 | [/api/workspace](workspace.md) | 3 |

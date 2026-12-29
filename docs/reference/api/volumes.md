@@ -18,7 +18,7 @@ Operation id `volumes_list`: in Python `client.call("volumes_list", …)`, on th
 
 `GET /api/volumes`: the volumes the signed-in person may use, sorted by name.
 
-The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs. An administrator and the catalog's owner group hold `manage`, which includes `read` and `write`; group names match with or without Keycloak's leading `/`; a token without its groups is `403`. Everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path. Unset cluster connection is 503.
+The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs and its storage kind (`managed` or `external`). An administrator and the catalog's owner group hold `manage`, which includes `read` and `write`; group names match with or without Keycloak's leading `/`; a token without its groups is `403`. Everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path, bucket, endpoint, prefix or connection name. Unset cluster connection is 503.
 
 **Responses**
 
@@ -54,9 +54,9 @@ Download one file from a volume. The gateway decides the served content type fro
 | `401` | Not signed in |
 | `403` | No grant or missing verb |
 | `404` | No such volume or file |
-| `409` | External volume |
-| `502` | The volume store did not answer |
-| `503` | Volume storage not configured |
+| `409` | External storage connection unavailable |
+| `502` | The volume store or cluster did not answer |
+| `503` | Volume storage not configured, or external credentials not available |
 
 ## PUT /api/volumes/\{name\}/files/\{path\}
 
@@ -83,10 +83,10 @@ Upload one file (up to 25 MiB, MAX_UPLOAD_BYTES) into a volume. The stored objec
 | `401` | Not signed in |
 | `403` | No grant or missing verb |
 | `404` | No such volume |
-| `409` | File already exists, or external volume |
+| `409` | File already exists, or external storage connection unavailable |
 | `413` | Larger than 25 MiB |
-| `502` | The volume store did not answer |
-| `503` | Volume storage not configured |
+| `502` | The volume store or cluster did not answer |
+| `503` | Volume storage not configured, or external credentials not available |
 
 ## DELETE /api/volumes/\{name\}/files/\{path\}
 
@@ -112,8 +112,9 @@ Delete one file from a volume. Audited as a delete with person, volume and path.
 | `401` | Not signed in |
 | `403` | No grant or missing verb |
 | `404` | No such volume or file |
-| `502` | The volume store did not answer |
-| `503` | Volume storage not configured |
+| `409` | External storage connection unavailable |
+| `502` | The volume store or cluster did not answer |
+| `503` | Volume storage not configured, or external credentials not available |
 
 ## GET /api/volumes/\{name\}/list
 
@@ -141,9 +142,44 @@ List the files and folders of one volume. Paths are relative to the volume; the 
 | `401` | Not signed in |
 | `403` | No grant or missing verb |
 | `404` | No such volume |
-| `409` | External volume |
+| `409` | External storage connection unavailable |
 | `502` | The volume store or cluster did not answer |
-| `503` | Volume storage or cluster not configured |
+| `503` | Volume storage or cluster not configured, or external credentials not available |
+
+## POST /api/volumes/\{name\}/move
+
+Operation id `volume_files_move`: in Python `client.call("volume_files_move", …)`, on the command line `stardelt api volume_files_move`.
+
+`POST /api/volumes/{name}/move`
+
+Rename or move one file, or one folder recursively, inside a volume (stardelt/stardelt#4144). `from` and `to` must both be files or both end with `/` for folders. Paths are relative to the volume and follow the same hygiene rules as every other file route. A folder move is capped at 200 objects (400 `too_many_objects`) and cannot move into itself or into a parent folder. Without overwrite an existing destination answers 409 `file_exists` before anything is copied. A move that fails partway answers 502 with `{error, code: "move_partial", moved: <objects already moved>, failed: <source path that failed>}` and audits how many objects moved; other store failures answer 502 with `{error, code}`. Audited as a move with person, volume, from, to and count.
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| --- | --- | --- | --- | --- |
+| `name` | path | string | Yes | Volume name |
+
+**Request body**
+
+| Field | Type | Required | Default | Description | Constraints |
+| --- | --- | --- | --- | --- | --- |
+| `from` | string | Yes |  |  |  |
+| `overwrite` | boolean | No |  |  |  |
+| `to` | string | Yes |  |  |  |
+
+**Responses**
+
+| Code | Description |
+| --- | --- |
+| `200` | The moved objects |
+| `400` | Bad path, kind mismatch, target inside or above the source, or too many objects (too_many_objects) |
+| `401` | Not signed in |
+| `403` | No grant or missing verb |
+| `404` | No such volume or file |
+| `409` | Destination exists, or external storage connection unavailable |
+| `502` | The volume store or cluster did not answer, or a move stopped partway (move_partial) |
+| `503` | Volume storage or cluster not configured, or external credentials not available |
 
 ## POST /api/volumes/\{name\}/presign
 
@@ -176,9 +212,9 @@ Issue a short-lived link for one file that works without a session, for a tool t
 | `401` | Not signed in |
 | `403` | No grant or missing verb |
 | `404` | No such volume |
-| `409` | External volume |
+| `409` | External storage connection unavailable |
 | `502` | The volume store or cluster did not answer |
-| `503` | Volume storage or cluster not configured |
+| `503` | Volume storage or cluster not configured, or external credentials not available |
 
 ## GET /api/volumes/\{name\}/presigned/\{token\}
 
@@ -204,9 +240,9 @@ Download one file through a short-lived link that works without a session, for a
 | `400` | Bad path |
 | `403` | The link is not valid or has expired |
 | `404` | No such volume or file |
-| `409` | External volume |
-| `502` | The volume store did not answer |
-| `503` | Volume storage not configured |
+| `409` | External storage connection unavailable |
+| `502` | The volume store or cluster did not answer |
+| `503` | Volume storage not configured, or external credentials not available |
 
 ## PUT /api/volumes/\{name\}/presigned/\{token\}
 
@@ -232,7 +268,7 @@ Upload one file through a short-lived link that works without a session, for a t
 | `400` | Bad path |
 | `403` | The link is not valid or has expired |
 | `404` | No such volume |
-| `409` | File already exists, or external volume |
+| `409` | File already exists, or external storage connection unavailable |
 | `413` | Larger than 25 MiB |
-| `502` | The volume store did not answer |
-| `503` | Volume storage not configured |
+| `502` | The volume store or cluster did not answer |
+| `503` | Volume storage not configured, or external credentials not available |
