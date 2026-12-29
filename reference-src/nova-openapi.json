@@ -327,6 +327,128 @@
         }
       }
     },
+    "/api/admin/agent-tools": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`GET /api/admin/agent-tools` — the active policy and every managed MCP tool.",
+        "description": "The platform-wide Agent tool policy: `policy` (`disabledTools` and `webFetch { mode, domains }`), every managed MCP tool with its class, description, whether the active policy enables it, and whether it is locked (`harness_config`), plus `updatedBy` and `updatedAt` (Unix milliseconds). Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. Before an administrator saves a policy the built-in defaults apply: no tool disabled, `webFetch.mode` `allowlist` with the default domains. Without a state store the answer is 503. Answers `Cache-Control: no-store`.",
+        "operationId": "admin_agent_tools_get",
+        "responses": {
+          "200": {
+            "description": "The active policy and the managed tools",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a platform administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nova has no state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "`PUT /api/admin/agent-tools` — replace the platform-wide Agent tool policy.",
+        "description": "Replace the platform-wide Agent tool policy: `disabledTools` (known tool names, never a locked tool such as `harness_config`) and `webFetch { mode, domains }` (`off`, `allowlist` or `public_https`; at most 200 domains, each a bare hostname with a dot after trimming and lowercasing, valid RFC 1123 labels, no scheme, path, port, wildcard or whitespace, not an IP literal and not an internal name such as `localhost`, `.local`, `.internal`, `.svc` or `.cluster.local`; duplicates are removed). Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. An unknown tool name, a locked tool, too many domains or an invalid domain is a 400. Without a state store the answer is 503. Answers the saved policy with `Cache-Control: no-store`, and writes one audit line.",
+        "operationId": "admin_agent_tools_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAgentToolsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The saved policy and the managed tools",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown tool, a locked tool, too many domains or an invalid domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not a platform administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nova has no state store",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/catalogs": {
       "get": {
         "tags": [
@@ -386,7 +508,7 @@
         "tags": [
           "internal"
         ],
-        "description": "Change one catalog's `spec.owner`, `spec.managedAccess`, `spec.grants` and `spec.tags` as a JSON merge patch on the `Catalog` resource, carrying the `resourceVersion` the page read. Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. A malformed owner, group name, verb, tag or a duplicate grant or tag is a 400 in the words the form shows; a catalog that changed meanwhile is a 409 `this catalog changed since you opened it; reload`, and a catalog a GitOps tool owns (Argo CD or Flux, from its annotations or labels) is a 409 `<name> is managed by <tool>: change its grants in Git` with nothing patched; a name that is not a catalog or no longer exists is a 404; more than 30 changes per administrator in an hour is a 429. Without a cluster connection the answer is 503 `the cluster is not reachable from Nova`. Answers the updated row, the same shape as the list, with the new `metadata.generation`; `status.observedGeneration` catches up when the access-sync job runs (about two minutes). Never carries a storage credential. `Cache-Control: no-store`.",
+        "description": "Change one catalog's `spec.owner`, `spec.managedAccess`, `spec.grants` and `spec.tags` as a JSON merge patch on the `Catalog` resource, carrying the `resourceVersion` the page read. Administrator-only; a non-administrator answers 403 `this view is for platform administrators`. A malformed owner, group name, verb, tag or a duplicate grant or tag, or an empty `resourceVersion`, is a 400 in the words the form shows (`reload the page before saving` for the version); every check runs against the object at that version, and a catalog that changed meanwhile is a 409 `this catalog changed since you opened it; reload`. A catalog a GitOps tool owns (Argo CD or Flux, from its annotations or labels) is a 409 `<name> is managed by <tool>: change its grants in Git` with nothing patched; a name that is not a catalog or no longer exists is a 404; more than 30 changes per administrator in an hour is a 429. Without a cluster connection the answer is 503 `the cluster is not reachable from Nova`. Answers the updated row, the same shape as the list, with the new `metadata.generation`; `status.observedGeneration` catches up when the access-sync job runs (about two minutes). Never carries a storage credential. `Cache-Control: no-store`.",
         "operationId": "admin_catalogs_access_update",
         "parameters": [
           {
@@ -3329,7 +3451,7 @@
         "tags": [
           "public"
         ],
-        "description": "The catalogs the caller may browse, each with its Lakekeeper warehouse id and its medallion layer when it has one, plus the catalog a request without `?catalog=` uses. Its `owner` is `spec.owner` of the catalog's `Catalog` resource and `description` is `spec.description` (null without a resource); `grants` is `spec.grants` in declared order — one group and one verb (`browse`, `select`, `write`, `create`, `manage`) each — and empty when the catalog declares none, so a member can see whose data it is and which groups may read or write it; `tags` is `spec.tags` of the `Catalog` resource in declared order, empty when the catalog declares none. The order is the configured layer order (`NOVA_CATALOG_LAYERS`) first (in that order), then the rest alphabetically; `layer` is `stardelt.io/layer` from the catalog's `Catalog` resource, else the catalog's own name when that is a configured layer, and absent otherwise; `layers` is the configured layer order (`NOVA_CATALOG_LAYERS`), empty when layers are off; `environment` is `production` when the resource carries `stardelt.io/environment: production`, and absent otherwise. The list is what the engine's `SHOW CATALOGS` shows the caller (through the caller's own token), minus the engine's own catalogs (`system`, `information_schema`, `memory`, `tpch`, `tpcds`, `jmx`) and the operator's Trino-only `src_*` source catalogs (which have no Lakekeeper warehouse); it is cached for 30 s (the layer for 60 s; the owner and grants are read on every request). Every other `/api/catalog/*` route takes the same `?catalog=`; a catalog the caller may not browse answers 403 there and is never proxied. Empty when no catalog is open to the caller.",
+        "description": "The catalogs the caller may browse, each with its Lakekeeper warehouse id and its medallion layer when it has one, plus the catalog a request without `?catalog=` uses. Its `owner` is `spec.owner` of the catalog's `Catalog` resource and `description` is `spec.description` (null without a resource); `grants` is `spec.grants` in declared order — one group and one verb (`browse`, `select`, `write`, `create`, `manage`) each — and empty when the catalog declares none, so a member can see whose data it is and which groups may read or write it; `managedAccess` is `spec.managedAccess` of the catalog's `Catalog` resource (false without a resource), and `managedBy` is the GitOps tool that owns the resource (absent when Nova is the only writer); `canEditGrants` says whether the caller may use `PUT /api/catalogs/{name}/grants` as the catalog's owner group (a resource is present, the catalog is not external, `managedAccess` is false, Nova owns it and the caller is a member of `spec.owner` or the dev-mode operator); `adminGroup`, `resourceVersion`, `generation`, `observedGeneration` and `conditions` are the group whose grants only administrators may change (`NOVA_OIDC_ADMIN_GROUP`, default `stardelt-admins`; absent when no group is configured or the group mechanism is turned off), `metadata.resourceVersion`, `metadata.generation`, `status.observedGeneration` and `status.conditions` of the resource, present only when `canEditGrants` is true (so an owner can poll until the access-sync job has applied a grant change; the owner group's own grants and `write`/`create`/`manage` are locked separately); `tags` is `spec.tags` of the `Catalog` resource in declared order, empty when the catalog declares none. The order is the configured layer order (`NOVA_CATALOG_LAYERS`) first (in that order), then the rest alphabetically; `layer` is `stardelt.io/layer` from the catalog's `Catalog` resource, else the catalog's own name when that is a configured layer, and absent otherwise; `layers` is the configured layer order (`NOVA_CATALOG_LAYERS`), empty when layers are off; `environment` is `production` when the resource carries `stardelt.io/environment: production`, and absent otherwise. The list is what the engine's `SHOW CATALOGS` shows the caller (through the caller's own token), minus the engine's own catalogs (`system`, `information_schema`, `memory`, `tpch`, `tpcds`, `jmx`) and the operator's Trino-only `src_*` source catalogs (which have no Lakekeeper warehouse); it is cached for 30 s (the layer for 60 s; the owner and grants are read on every request). Every other `/api/catalog/*` route takes the same `?catalog=`; a catalog the caller may not browse answers 403 there and is never proxied. Empty when no catalog is open to the caller.",
         "operationId": "catalogs_list",
         "responses": {
           "200": {
@@ -5710,6 +5832,128 @@
           },
           "503": {
             "description": "The configured warehouse does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogs/{name}/grants": {
+      "put": {
+        "tags": [
+          "public"
+        ],
+        "description": "Change one catalog's `spec.grants` as a JSON merge patch on the `Catalog` resource, carrying the `resourceVersion` the page read. A signed-in member of the catalog's `spec.owner` group (or the dev-mode operator) may grant or revoke only `browse` and `select` on other groups; changes to the configured administrator group (`NOVA_OIDC_ADMIN_GROUP`, default `stardelt-admins`, when a group is configured), to the owner group's own grants, or to `write`, `create` or `manage` are refused with 403. An administrator keeps `PUT /api/admin/catalogs/{name}/access`. The body rules are the administrator route's: more than 50 grants, a malformed group name, an unknown verb or a duplicate grant, or an empty `resourceVersion` (`reload the page before saving`), is a 400 in the words the form shows. A token whose sign-in omitted its groups answers 403. An external catalog answers 403 `external catalogs are read-only: their grants cannot be changed here`; a catalog with `spec.managedAccess: true` answers 403 `access to <name> is managed by the platform administrators`; a caller who is not a member of the owner group answers 403 `only members of <owner> can change access to <name>`. A catalog a GitOps tool owns (Argo CD or Flux, from its annotations or labels) is a 409 `<name> is managed by <tool>: change its grants in Git` with nothing patched and an audit refusal; every check runs against the object at the submitted `resourceVersion`, and a catalog that changed meanwhile (including between the read and the patch) is a 409 `this catalog changed since you opened it; reload`; a name that is not a catalog or no longer exists is a 404; more than 30 changes per caller in an hour is a 429. Without a cluster connection the answer is 503 `the cluster is not reachable from Nova`. Every applied change writes an audit line naming the caller and the before/after grants. Answers the catalog's identity, owner, grants, generation numbers and resource version, without administrator-only fields; `status.observedGeneration` catches up when the access-sync job runs (about two minutes). `Cache-Control: no-store`.",
+        "operationId": "catalog_grants_update",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The catalog's name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogGrantsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The catalog's grants after the write",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogGrantsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A group name, a verb or the grant list is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not change this catalog's grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The catalog changed since the page read it, or a GitOps tool owns it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 30 changes this hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The cluster did not answer, or Nova may not patch catalogs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Nova has no cluster client",
             "content": {
               "application/json": {
                 "schema": {
@@ -11649,6 +11893,69 @@
         }
       }
     },
+    "/api/pipelines/flow": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "description": "What every visible pipeline was observed reading and writing in the last `days` days (default 30, clamped 1 to 365), read in one batched query over lineage edges and lineage reads. One summary per visible pipeline (`namespace`, `name`, `inputs`, `outputs`), sorted by pipeline name; internal inspection datasets and datasets in catalogs the caller may not browse are left out. At most 5,000 lineage rows are read. A visible pipeline with no observed tables is still listed with empty `inputs` and `outputs`. Answers `Cache-Control: no-store`.",
+        "operationId": "pipelines_flow_all",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Days to look back, 1 to 365, default 30",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every visible pipeline's observed flow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesFlowResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token to sign in with",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The engine did not answer the catalog check, or the cluster did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No cluster connection, the state store is not configured, or the lineage graph is not readable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pipelines/preview-schedule": {
       "post": {
         "tags": [
@@ -16858,7 +17165,7 @@
           "public"
         ],
         "summary": "`GET /api/volumes`: the volumes the signed-in person may use, sorted by name.",
-        "description": "The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs. An administrator and the catalog's owner group hold `manage`, which includes `read` and `write`; group names match with or without Keycloak's leading `/`; a token without its groups is `403`. Everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path. Unset cluster connection is 503.",
+        "description": "The `Volume` resources of the platform namespace that the caller may use, sorted by name, each with the caller's own verbs and its storage kind (`managed` or `external`). An administrator and the catalog's owner group hold `manage`, which includes `read` and `write`; group names match with or without Keycloak's leading `/`; a token without its groups is `403`. Everyone else sees a volume only when one of its `spec.grants` names one of their groups. The list never reads the object store and never carries a storage path, bucket, endpoint, prefix or connection name. Unset cluster connection is 503.",
         "operationId": "volumes_list",
         "responses": {
           "200": {
@@ -16992,7 +17299,7 @@
             }
           },
           "409": {
-            "description": "External volume",
+            "description": "External storage connection unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -17002,7 +17309,7 @@
             }
           },
           "502": {
-            "description": "The volume store did not answer",
+            "description": "The volume store or cluster did not answer",
             "content": {
               "application/json": {
                 "schema": {
@@ -17012,7 +17319,7 @@
             }
           },
           "503": {
-            "description": "Volume storage not configured",
+            "description": "Volume storage not configured, or external credentials not available",
             "content": {
               "application/json": {
                 "schema": {
@@ -17126,7 +17433,7 @@
             }
           },
           "409": {
-            "description": "File already exists, or external volume",
+            "description": "File already exists, or external storage connection unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -17146,7 +17453,7 @@
             }
           },
           "502": {
-            "description": "The volume store did not answer",
+            "description": "The volume store or cluster did not answer",
             "content": {
               "application/json": {
                 "schema": {
@@ -17156,7 +17463,7 @@
             }
           },
           "503": {
-            "description": "Volume storage not configured",
+            "description": "Volume storage not configured, or external credentials not available",
             "content": {
               "application/json": {
                 "schema": {
@@ -17238,8 +17545,18 @@
               }
             }
           },
+          "409": {
+            "description": "External storage connection unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "502": {
-            "description": "The volume store did not answer",
+            "description": "The volume store or cluster did not answer",
             "content": {
               "application/json": {
                 "schema": {
@@ -17249,7 +17566,7 @@
             }
           },
           "503": {
-            "description": "Volume storage not configured",
+            "description": "Volume storage not configured, or external credentials not available",
             "content": {
               "application/json": {
                 "schema": {
@@ -17361,7 +17678,7 @@
             }
           },
           "409": {
-            "description": "External volume",
+            "description": "External storage connection unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -17381,7 +17698,120 @@
             }
           },
           "503": {
-            "description": "Volume storage or cluster not configured",
+            "description": "Volume storage or cluster not configured, or external credentials not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/volumes/{name}/move": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "`POST /api/volumes/{name}/move`",
+        "description": "Rename or move one file, or one folder recursively, inside a volume (stardelt/stardelt#4144). `from` and `to` must both be files or both end with `/` for folders. Paths are relative to the volume and follow the same hygiene rules as every other file route. A folder move is capped at 200 objects (400 `too_many_objects`) and cannot move into itself or into a parent folder. Without overwrite an existing destination answers 409 `file_exists` before anything is copied. A move that fails partway answers 502 with `{error, code: \"move_partial\", moved: <objects already moved>, failed: <source path that failed>}` and audits how many objects moved; other store failures answer 502 with `{error, code}`. Audited as a move with person, volume, from, to and count.",
+        "operationId": "volume_files_move",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Volume name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The moved objects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad path, kind mismatch, target inside or above the source, or too many objects (too_many_objects)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No grant or missing verb",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such volume or file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Destination exists, or external storage connection unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The volume store or cluster did not answer, or a move stopped partway (move_partial)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovePartialResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Volume storage or cluster not configured, or external credentials not available",
             "content": {
               "application/json": {
                 "schema": {
@@ -17474,7 +17904,7 @@
             }
           },
           "409": {
-            "description": "External volume",
+            "description": "External storage connection unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -17494,7 +17924,7 @@
             }
           },
           "503": {
-            "description": "Volume storage or cluster not configured",
+            "description": "Volume storage or cluster not configured, or external credentials not available",
             "content": {
               "application/json": {
                 "schema": {
@@ -17581,7 +18011,7 @@
             }
           },
           "409": {
-            "description": "External volume",
+            "description": "External storage connection unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -17591,7 +18021,7 @@
             }
           },
           "502": {
-            "description": "The volume store did not answer",
+            "description": "The volume store or cluster did not answer",
             "content": {
               "application/json": {
                 "schema": {
@@ -17601,7 +18031,7 @@
             }
           },
           "503": {
-            "description": "Volume storage not configured",
+            "description": "Volume storage not configured, or external credentials not available",
             "content": {
               "application/json": {
                 "schema": {
@@ -17706,7 +18136,7 @@
             }
           },
           "409": {
-            "description": "File already exists, or external volume",
+            "description": "File already exists, or external storage connection unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -17726,7 +18156,7 @@
             }
           },
           "502": {
-            "description": "The volume store did not answer",
+            "description": "The volume store or cluster did not answer",
             "content": {
               "application/json": {
                 "schema": {
@@ -17736,7 +18166,7 @@
             }
           },
           "503": {
-            "description": "Volume storage not configured",
+            "description": "Volume storage not configured, or external credentials not available",
             "content": {
               "application/json": {
                 "schema": {
@@ -18708,6 +19138,93 @@
           }
         },
         "additionalProperties": false
+      },
+      "AgentToolEntry": {
+        "type": "object",
+        "description": "One managed MCP tool as the administrator's page shows it.",
+        "required": [
+          "name",
+          "class",
+          "description",
+          "enabled",
+          "locked"
+        ],
+        "properties": {
+          "class": {
+            "type": "string",
+            "description": "The tool's class (`read`, `metadata`, `data`, `destructive` or `execute`)."
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the active policy lets the tool run."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Locked tools (`harness_config`) cannot be disabled."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentToolPolicy": {
+        "type": "object",
+        "description": "The policy in force for every managed Agent tool.",
+        "required": [
+          "disabledTools",
+          "webFetch"
+        ],
+        "properties": {
+          "disabledTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tool names an administrator disabled; locked tools are refused at save time."
+          },
+          "webFetch": {
+            "$ref": "#/components/schemas/WebFetchPolicy"
+          }
+        }
+      },
+      "AgentToolsResponse": {
+        "type": "object",
+        "description": "The answer of `GET` and `PUT /api/admin/agent-tools`.",
+        "required": [
+          "policy",
+          "tools"
+        ],
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/AgentToolPolicy",
+            "description": "The active policy."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentToolEntry"
+            },
+            "description": "Every managed MCP tool, in the order `tools/list` publishes them."
+          },
+          "updatedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "When the policy was last saved, as Unix milliseconds, or `null`."
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `sub` of the administrator who last saved the policy, or `null`."
+          }
+        }
       },
       "AppDetail": {
         "type": "object",
@@ -20121,6 +20638,90 @@
           }
         }
       },
+      "CatalogGrantsResponse": {
+        "type": "object",
+        "description": "What `PUT /api/catalogs/{name}/grants` answers: the catalog's identity and grants after\nthe write. Deliberately omits the administrator-only fields (`keyPrefix`,\n`warehouseId`, `conditions`).",
+        "required": [
+          "name",
+          "managedAccess",
+          "grants"
+        ],
+        "properties": {
+          "generation": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`metadata.generation` after the write."
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogGrant"
+            },
+            "description": "`spec.grants` after the write, in the order the resource declares them."
+          },
+          "managedAccess": {
+            "type": "boolean",
+            "description": "`spec.managedAccess`."
+          },
+          "managedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The GitOps tool that owns the resource, or `null`."
+          },
+          "name": {
+            "type": "string",
+            "description": "`metadata.name`."
+          },
+          "observedGeneration": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`status.observedGeneration`: the generation the last sync observed."
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`spec.owner`: the group that owns the catalog, or `null`."
+          },
+          "resourceVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`metadata.resourceVersion` of the patched resource."
+          }
+        }
+      },
+      "CatalogGrantsUpdate": {
+        "type": "object",
+        "description": "One `PUT /api/catalogs/{name}/grants` body: the owner's own change to a catalog's\n`spec.grants` (stardelt/stardelt#126 slice 1).\n\n`resourceVersion` is the value the page read: the API server rejects the merge\npatch with `409` when the object changed meanwhile.",
+        "required": [
+          "resourceVersion",
+          "grants"
+        ],
+        "properties": {
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogGrant"
+            },
+            "description": "The whole `spec.grants` array, each `{group, verb}` once."
+          },
+          "resourceVersion": {
+            "type": "string",
+            "description": "`metadata.resourceVersion` from the catalog the page holds."
+          }
+        }
+      },
       "CatalogHealth": {
         "type": "object",
         "description": "`GET /api/catalog/health`: every table that carries a freshness promise, worst first.",
@@ -20150,13 +20751,33 @@
           "id",
           "source",
           "canWrite",
+          "managedAccess",
+          "canEditGrants",
           "grants",
           "tags"
         ],
         "properties": {
+          "adminGroup": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The group whose grants only platform administrators may change, from\n`NOVA_OIDC_ADMIN_GROUP` (default `stardelt-admins`); absent when administrators\nare decided by role only or the group mechanism is turned off. Present only when\n`canEditGrants` is true; when absent, no group name is reserved on the owner route.\nThe owner group's own grants and `write`/`create`/`manage` are locked separately."
+          },
+          "canEditGrants": {
+            "type": "boolean",
+            "description": "Whether the caller may change this catalog's grants as its owner group\n(`PUT /api/catalogs/{name}/grants`): the catalog has a `Catalog` resource, is not\nexternal, is not managed (`managedAccess`, `managedBy`), and the caller belongs to\n`spec.owner` (or is the dev-mode operator)."
+          },
           "canWrite": {
             "type": "boolean",
             "description": "Whether the caller may write to this catalog (has write/create/manage grant)."
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCondition"
+            },
+            "description": "`status.conditions` of the catalog's `Catalog` resource: what the access-sync job\nlast reported, absent for a caller who cannot edit the catalog's grants or when\nthere is no resource or no condition."
           },
           "description": {
             "type": [
@@ -20182,6 +20803,14 @@
                 "type": "null"
               }
             ]
+          },
+          "generation": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`metadata.generation` of the catalog's `Catalog` resource, absent for a caller who\ncannot edit the catalog's grants or when there is no resource."
           },
           "grants": {
             "type": "array",
@@ -20212,9 +20841,28 @@
               }
             ]
           },
+          "managedAccess": {
+            "type": "boolean",
+            "description": "`spec.managedAccess` of the catalog's `Catalog` resource: the owner cannot grant on\nthis catalog (false when there is no resource)."
+          },
+          "managedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The GitOps tool that owns the catalog's `Catalog` resource (`Argo CD` or `Flux`), or\nabsent when Nova is the only writer."
+          },
           "name": {
             "type": "string",
             "description": "Catalog name, as the engine and the catalog spell it (`warehouse`, `finance`, …)."
+          },
+          "observedGeneration": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`status.observedGeneration` of the catalog's `Catalog` resource: the generation the\nlast sync observed; absent for a caller who cannot edit the catalog's grants or when\nthe resource has no status."
           },
           "owner": {
             "type": [
@@ -20222,6 +20870,13 @@
               "null"
             ],
             "description": "`spec.owner` of the catalog's `Catalog` resource: the group that owns it, or `null`\nwhen there is no resource or it names no owner (stardelt-nova#577)."
+          },
+          "resourceVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`metadata.resourceVersion` of the catalog's `Catalog` resource, absent for a caller\nwho cannot edit the catalog's grants or when there is no resource."
           },
           "source": {
             "type": "string",
@@ -23753,6 +24408,90 @@
           }
         }
       },
+      "MovePartialResponse": {
+        "type": "object",
+        "description": "A move refusal (502). Every 502 from the move route carries `error` and `code`; a folder\nmove that failed partway also names how many objects moved and the source that failed.",
+        "required": [
+          "error",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "failed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "moved": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      },
+      "MoveRequest": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "MoveResponse": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "moved"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "moved": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovedObject"
+            }
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "MovedObject": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
       "MyModelUsage": {
         "type": "object",
         "description": "The caller's own usage this month, and their last calls.",
@@ -24987,6 +25726,38 @@
           }
         }
       },
+      "PipelineFlowSummary": {
+        "type": "object",
+        "description": "One visible pipeline's observed inputs and outputs in the window.",
+        "required": [
+          "namespace",
+          "name",
+          "inputs",
+          "outputs"
+        ],
+        "properties": {
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every table the pipeline was observed reading, sorted."
+          },
+          "name": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every table the pipeline was observed writing, sorted."
+          }
+        }
+      },
       "PipelineListResponse": {
         "type": "object",
         "description": "`GET /api/pipelines`.",
@@ -25363,6 +26134,28 @@
               "$ref": "#/components/schemas/TriggerView"
             },
             "description": "`spec.triggers` as data: the tables and whether all or any starts a run."
+          }
+        }
+      },
+      "PipelinesFlowResponse": {
+        "type": "object",
+        "description": "`GET /api/pipelines/flow` — the observed inputs and outputs of every visible pipeline.",
+        "required": [
+          "days",
+          "pipelines"
+        ],
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The window in days (1 to 365)."
+          },
+          "pipelines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineFlowSummary"
+            },
+            "description": "One summary per visible pipeline, sorted by name."
           }
         }
       },
@@ -28761,6 +29554,25 @@
           }
         }
       },
+      "UpdateAgentToolsRequest": {
+        "type": "object",
+        "description": "The body of `PUT /api/admin/agent-tools`: a full replacement of the policy.",
+        "required": [
+          "disabledTools",
+          "webFetch"
+        ],
+        "properties": {
+          "disabledTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "webFetch": {
+            "$ref": "#/components/schemas/WebFetchPolicy"
+          }
+        }
+      },
       "UpdateCheck": {
         "type": "object",
         "description": "What the administrator card shows (`POST /api/update-check`).",
@@ -29453,7 +30265,8 @@
           "name",
           "catalog",
           "purpose",
-          "verbs"
+          "verbs",
+          "storage"
         ],
         "properties": {
           "catalog": {
@@ -29467,6 +30280,10 @@
           "purpose": {
             "type": "string",
             "description": "`data` or `libraries`."
+          },
+          "storage": {
+            "type": "string",
+            "description": "Where the files live: `managed` in the platform object store, or `external` in the\nconnection's bucket. Never carries a bucket, endpoint, prefix or connection name."
           },
           "verbs": {
             "type": "array",
@@ -29542,6 +30359,35 @@
           },
           "phase": {
             "type": "string"
+          }
+        }
+      },
+      "WebFetchMode": {
+        "type": "string",
+        "description": "How `web_fetch` may reach the network.",
+        "enum": [
+          "off",
+          "allowlist",
+          "public_https"
+        ]
+      },
+      "WebFetchPolicy": {
+        "type": "object",
+        "description": "The `web_fetch` half of the policy: the mode and the hostname allowlist.",
+        "required": [
+          "mode",
+          "domains"
+        ],
+        "properties": {
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Bare lowercase hostnames, deduplicated, in the order the administrator gave them."
+          },
+          "mode": {
+            "$ref": "#/components/schemas/WebFetchMode"
           }
         }
       },

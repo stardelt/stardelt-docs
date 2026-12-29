@@ -28,4 +28,4 @@ Every custom resource the operator serves, generated from the JSON Schemas it pu
 | [SparkCluster](./sparkcluster.md) | Spark compute for the platform, a team or one person: size, runtime, settings; started by hand, stopped when idle. |
 | [SqlWarehouse](./sqlwarehouse.md) | A compute class for SQL: size, caps and the groups that may use it. |
 | [StreamApp](./streamapp.md) | A streaming app: a Kafka topic in, an Iceberg table out. |
-| [Volume](./volume.md) | A governed folder of files in the object store with an owner group and grants. Accepted by the release; no controller reads it yet — its gateway API in Nova is stardelt/stardelt#92. |
+| [Volume](./volume.md) | A governed folder of files in the object store with an owner group and grants. |

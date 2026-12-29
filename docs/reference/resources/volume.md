@@ -9,7 +9,7 @@ custom_edit_url: null
 
 # Volume
 
-A governed folder of files in the object store with an owner group and grants. Accepted by the release; no controller reads it yet — its gateway API in Nova is stardelt/stardelt#92.
+A governed folder of files in the object store with an owner group and grants.
 
 ## Spec
 
@@ -40,7 +40,7 @@ A governed folder of files in the object store with an owner group and grants. A
 | `status.objects` | integer (nullable) | No |  |  | format `int64` |
 | `status.observedGeneration` | integer (nullable) | No |  |  | format `int64` |
 | `status.prefix` | string (nullable) | No |  | The object-store prefix the volume maps to. |  |
-| `status.ready` | boolean | No | `false` | True when the prefix exists and its grants apply; filled by a later controller. |  |
+| `status.ready` | boolean | No | `false` | True when the volume's storage is usable and its prefix is resolved: the catalog exists and, for an external volume, its connection is usable, valid and synced. |  |
 | `status.sizeBytes` | integer (nullable) | No |  |  | format `int64` |
 
 ## Validation rules
