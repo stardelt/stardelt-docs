@@ -5,3 +5,6 @@ build/
 .env
 .env.local
 *.log
+
+# Local PR review screenshots (never commit)
+screenshots/

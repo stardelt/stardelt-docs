@@ -10,12 +10,12 @@ Full recipe: `CONTRIBUTING.md` in stardelt/stardelt, "Change a resource".
 
 ## Steps
 
-1. In `stardelt-operator`, change the type in `crates/stardelt-operator/src/crd.rs`. Write a doc comment on every
+1. In `stardelt/operator`, change the type in `crates/stardelt/operator/src/crd.rs`. Write a doc comment on every
    field, for readers: it becomes the public reference. Add a default so existing resources stay valid.
 2. Add tests next to the type: the default, and the new value.
 3. Change the controller or planner that uses the field.
 4. Regenerate: `cargo run --bin crdgen`. Commit `chart/crds/` and `schemas/`. Never edit them by hand.
-5. If `Pipeline` validation changed, keep `dags/stardelt_pipelines/plan.py` in `stardelt-demos` in step with
+5. If `Pipeline` validation changed, keep `dags/stardelt_pipelines/plan.py` in `stardelt/demos` in step with
    `PipelineSpec::validate`.
 6. After it reaches `main`, in `stardelt-docs`, run `npm run sync:reference && npm run gen:reference`.
 

@@ -1,7 +1,7 @@
 name: Reference sync
 
 on:
-  schedule: [{cron: '0 */6 * * *'}]
+  schedule: [{cron: '0 4 * * *'}]
   workflow_dispatch:
 
 permissions:

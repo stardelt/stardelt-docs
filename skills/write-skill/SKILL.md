@@ -30,4 +30,4 @@ when_to_use: A kind of work keeps going wrong in the same way, or has steps acro
 - Every file, symbol and command must exist on `main`. Run the commands.
 - Write for an assistant with no other context.
 - This repository is public: no secrets, internal paths, private repositories or cluster names.
-- These skills are for building stardelt. Skills for using the platform ship in `stardelt-python`.
+- These skills are for building stardelt. Skills for using the platform ship in `stardelt/python`.

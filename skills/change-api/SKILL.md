@@ -10,7 +10,7 @@ Full recipe: `CONTRIBUTING.md` in stardelt/stardelt, "Change the API".
 
 ## Steps
 
-1. In `stardelt-nova`, write the handler. Add the route in `api_router()` in `backend/src/main.rs`, or in
+1. In `stardelt/nova`, write the handler. Add the route in `api_router()` in `backend/src/main.rs`, or in
    `admin_router()` if only administrators may call it.
 2. Add `#[utoipa::path]` and tag it `public` or `internal`. Derive `ToSchema` on its types. Register it in
    `backend/src/openapi.rs`. `public` is a promise to tools and scripts, so choose `internal` when in doubt.
@@ -19,7 +19,7 @@ Full recipe: `CONTRIBUTING.md` in stardelt/stardelt, "Change the API".
    `openapi/nova.json`.
 5. A breaking change to a `public` route bumps the version of Nova's backend crate. Say so in the title.
 6. After it reaches `main`:
-   - for `public` routes, in `stardelt-python`, run `python scripts/sync_contract.py` and commit
+   - for `public` routes, in `stardelt/python`, run `python scripts/sync_contract.py` and commit
      `stardelt/operations.json`;
    - in `stardelt-docs`, run `npm run sync:reference && npm run gen:reference`, and update the guide.
 
