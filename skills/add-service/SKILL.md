@@ -17,15 +17,15 @@ Stop and open an issue if either answer is missing:
 
 ## Every path has its own copy
 
-1. `stardelt-platform`:
+1. `stardelt/platform`:
    - pin `<COMPONENT>_VERSION` in `Makefile`;
    - add `helm-values/<component>.yaml` and a `step-<component>` target;
    - add it to `scripts/platform.sh` if it belongs in the default install;
    - add it to `chart/Chart.yaml` and `chart/values.yaml`, off unless it belongs in the core;
    - add a `helm template` step to `.github/workflows/ci.yml`.
-2. `stardelt-operator`: add the pin to `chart_version` in `planner.rs` and the values to
-   `crates/stardelt-operator/values/`.
-3. `stardelt-nova`, if people should see it: `backend/src/apps.rs`.
+2. `stardelt/operator`: add the pin to `chart_version` in `planner.rs` and the values to
+   `crates/stardelt/operator/values/`.
+3. `stardelt/nova`, if people should see it: `backend/src/apps.rs`.
 4. `stardelt-docs`: add `docs/services/<component>.md` and a row in `docs/architecture/services.md`. If it signs
    users in, update `docs/architecture/identity-integrations.md`.
 

@@ -24,7 +24,7 @@ $ git -C ~/dev/stardelt_io/stardelt show origin/main:platform/manifests/nova-dep
 ```
 
 A different digest is merged-but-not-live: report it, do not roll it. The architect runs `platform/scripts/pin-image.sh
-nova` (or `stardelt-operator`, `airflow`, `jupyter`) from a checkout level with `origin/main`; the lab's Airflow images come
+nova` (or `stardelt/operator`, `airflow`, `jupyter`) from a checkout level with `origin/main`; the lab's Airflow images come
 from the same script.
 
 ## 2. The served artifact (Nova)

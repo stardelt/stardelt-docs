@@ -22,7 +22,7 @@ when_to_use: Adding or changing anything under stardelt-docs/docs, outside the g
 ## How to write it
 
 1. Start with what the reader can do. Then give the steps, then the limits.
-2. Use the words on the screen. Check the labels in `stardelt-nova/frontend/src/components/Shell.tsx`.
+2. Use the words on the screen. Check the labels in `stardelt/nova/frontend/src/components/Shell.tsx`.
 3. Show commands you have run, with `<your-domain>` style placeholders.
 4. Write in the present tense about what is true today. A limit goes in a short "Not available yet" list.
    Something not built goes on the roadmap, never in a guide.

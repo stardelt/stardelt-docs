@@ -16,12 +16,12 @@ Docs about security and cluster state go stale within hours. Check; do not assum
 
    | Claim | Where |
    |---|---|
-   | Defaults and flags | `stardelt-platform/chart/values.yaml`, `helm-values/`, `Makefile` |
+   | Defaults and flags | `stardelt/platform/chart/values.yaml`, `helm-values/`, `Makefile` |
    | What renders | `helm template` on the chart |
-   | Resources and fields | `stardelt-operator/crates/stardelt-operator/src/crd.rs` |
-   | Routes | `stardelt-nova/openapi/nova.json` |
-   | Screen labels | `stardelt-nova/frontend/src/components/Shell.tsx` |
-   | Python helpers | `stardelt-python/stardelt/` |
+   | Resources and fields | `stardelt/operator/crates/stardelt/operator/src/crd.rs` |
+   | Routes | `stardelt/nova/openapi/nova.json` |
+   | Screen labels | `stardelt/nova/frontend/src/components/Shell.tsx` |
+   | Python helpers | `stardelt/python/stardelt/` |
    | "Exists or not" | `git grep` across all repositories |
    | Open or fixed | the linked issue's state, then the code itself |
 
