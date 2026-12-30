@@ -30,6 +30,10 @@ A question in words, one Trino statement out. A follow-up may name the answered 
 
 | Field | Type | Required | Default | Description | Constraints |
 | --- | --- | --- | --- | --- | --- |
+| `context` | array of object | No |  | Assets the person pinned for this question (`@` in the composer), at most 10. Each is checked for the caller's read access before it reaches a prompt; unreadable ones are silently dropped. |  |
+| `context[].id` | string | Yes |  | The asset id: a catalog name, `catalog.namespace.table`, `namespace/name` for a pipeline, `group/name` for a notebook, or a volume name. |  |
+| `context[].kind` | string | Yes |  | The asset kind. | `catalog`, `table`, `pipeline`, `notebook`, `volume` |
+| `context[].label` | string (nullable) | No |  | A short label the person saw, for the `Pinned context` section. |  |
 | `conversation` | integer (nullable) | No |  | The conversation this question continues (`GET /api/ask/conversations`): absent starts a new one, and an id that is not one of the caller's is a `404`. | format `int64` |
 | `endpoint` | string (nullable) | No |  | The `ModelEndpoint` that answers. Absent or `auto` uses auto mode: the ready endpoints ranked by this catalog's eval results, falling back once. A name asks that endpoint only, and is a `400` when it cannot answer Ask now. |  |
 | `mode` | string (nullable) | No |  | `mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint can use tools and Nova's MCP endpoint is on, and `sql` otherwise. In `ask` mode the model gets the read-only tools and the `stardelt:read` scope only, and it cannot propose a change. In `agent` mode it may also propose a plan (`propose_actions`: 1 to 5 steps — SQL steps, `change` or `destructive`, plus tool and operation steps) whose steps may also write documentation, evals and notebooks outside production. |  |
@@ -345,6 +349,10 @@ Starts one durable autonomous Agent job in propose-only `agent` mode and answers
 
 | Field | Type | Required | Default | Description | Constraints |
 | --- | --- | --- | --- | --- | --- |
+| `context` | array of object | No |  | Assets the person pinned to the job (`@` in the composer), at most 10. Each is checked for the caller's read access before it reaches a prompt. |  |
+| `context[].id` | string | Yes |  | The asset id: a catalog name, `catalog.namespace.table`, `namespace/name` for a pipeline, `group/name` for a notebook, or a volume name. |  |
+| `context[].kind` | string | Yes |  | The asset kind. | `catalog`, `table`, `pipeline`, `notebook`, `volume` |
+| `context[].label` | string (nullable) | No |  | A short label the person saw, for the `Pinned context` section. |  |
 | `endpoint` | string (nullable) | No |  | The `ModelEndpoint` that answers; absent or `auto` uses auto mode. |  |
 | `goal` | string | Yes |  | The goal the Agent works toward, 1 to 2000 characters after trimming. |  |
 | `origin` | string (nullable) | No |  | Where the job came from: `autonomous` (the default) or `mcp`. Caller-declared attribution, not verified by Nova. |  |
@@ -446,6 +454,10 @@ The same question as `/api/ask`, with the same body and the same answer, as a `t
 
 | Field | Type | Required | Default | Description | Constraints |
 | --- | --- | --- | --- | --- | --- |
+| `context` | array of object | No |  | Assets the person pinned for this question (`@` in the composer), at most 10. Each is checked for the caller's read access before it reaches a prompt; unreadable ones are silently dropped. |  |
+| `context[].id` | string | Yes |  | The asset id: a catalog name, `catalog.namespace.table`, `namespace/name` for a pipeline, `group/name` for a notebook, or a volume name. |  |
+| `context[].kind` | string | Yes |  | The asset kind. | `catalog`, `table`, `pipeline`, `notebook`, `volume` |
+| `context[].label` | string (nullable) | No |  | A short label the person saw, for the `Pinned context` section. |  |
 | `conversation` | integer (nullable) | No |  | The conversation this question continues (`GET /api/ask/conversations`): absent starts a new one, and an id that is not one of the caller's is a `404`. | format `int64` |
 | `endpoint` | string (nullable) | No |  | The `ModelEndpoint` that answers. Absent or `auto` uses auto mode: the ready endpoints ranked by this catalog's eval results, falling back once. A name asks that endpoint only, and is a `400` when it cannot answer Ask now. |  |
 | `mode` | string (nullable) | No |  | `mode` is `ask`, `agent` or `sql`. Absent is `ask` when the endpoint can use tools and Nova's MCP endpoint is on, and `sql` otherwise. In `ask` mode the model gets the read-only tools and the `stardelt:read` scope only, and it cannot propose a change. In `agent` mode it may also propose a plan (`propose_actions`: 1 to 5 steps — SQL steps, `change` or `destructive`, plus tool and operation steps) whose steps may also write documentation, evals and notebooks outside production. |  |
