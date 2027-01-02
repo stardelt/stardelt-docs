@@ -47,6 +47,7 @@ Submit one SQL statement as the caller and get a handle to it. The call waits up
 | `202` | The statement is still running; poll it |
 | `400` | The statement is empty |
 | `401` | Not signed in |
+| `403` | A read-only agent pod submitted a write, or a direct destructive or schema-breaking statement targets a production catalog |
 | `429` | The caller already holds ten statements; read or cancel one |
 | `502` | The query engine is not reachable |
 

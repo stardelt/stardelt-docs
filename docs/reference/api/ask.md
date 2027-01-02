@@ -45,6 +45,7 @@ A question in words, one Trino statement out. A follow-up may name the answered 
 | `previous.tables[].namespace` | string | Yes |  |  |  |
 | `previous.tables[].table` | string | Yes |  |  |  |
 | `question` | string | Yes |  | The question, in words, 1 to 2000 characters. |  |
+| `skills` | array of string | No |  | Agent Skills selected for this turn, at most 5, each an id or a slug. Only skills visible to the caller are loaded, and their instructions are added to the turn prompt. |  |
 | `thread` | array of object | No |  | The conversation so far since **New question**, oldest first, without the question being asked now, at most 10 turns. In the tool modes (`ask` and `agent`) the model reads it as earlier messages, and `previous` is then not used. |  |
 | `thread[].answer` | string | Yes |  | The earlier answer in words, 1 to 8000 characters. |  |
 | `thread[].question` | string | Yes |  | The earlier question, 1 to 2000 characters. |  |
@@ -356,6 +357,7 @@ Starts one durable autonomous Agent job in propose-only `agent` mode and answers
 | `endpoint` | string (nullable) | No |  | The `ModelEndpoint` that answers; absent or `auto` uses auto mode. |  |
 | `goal` | string | Yes |  | The goal the Agent works toward, 1 to 2000 characters after trimming. |  |
 | `origin` | string (nullable) | No |  | Where the job came from: `autonomous` (the default) or `mcp`. Caller-declared attribution, not verified by Nova. |  |
+| `skills` | array of string | No |  | Agent Skills selected for this job, at most 5, each an id or a slug. Only skills visible to the caller are loaded. |  |
 
 **Responses**
 
@@ -469,6 +471,7 @@ The same question as `/api/ask`, with the same body and the same answer, as a `t
 | `previous.tables[].namespace` | string | Yes |  |  |  |
 | `previous.tables[].table` | string | Yes |  |  |  |
 | `question` | string | Yes |  | The question, in words, 1 to 2000 characters. |  |
+| `skills` | array of string | No |  | Agent Skills selected for this turn, at most 5, each an id or a slug. Only skills visible to the caller are loaded, and their instructions are added to the turn prompt. |  |
 | `thread` | array of object | No |  | The conversation so far since **New question**, oldest first, without the question being asked now, at most 10 turns. In the tool modes (`ask` and `agent`) the model reads it as earlier messages, and `previous` is then not used. |  |
 | `thread[].answer` | string | Yes |  | The earlier answer in words, 1 to 8000 characters. |  |
 | `thread[].question` | string | Yes |  | The earlier question, 1 to 2000 characters. |  |

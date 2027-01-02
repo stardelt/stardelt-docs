@@ -15,6 +15,14 @@ A data domain: a catalog with its storage location, an owner group and grants.
 
 | Field | Type | Required | Default | Description | Constraints |
 | --- | --- | --- | --- | --- | --- |
+| `spec.columnMasks` | array of object | No |  | Column masks applied by Trino to the listed columns. | max 100 |
+| `spec.columnMasks[].column` | string | Yes |  |  | min 1, max 255 |
+| `spec.columnMasks[].description` | string (nullable) | No |  |  | max 500 |
+| `spec.columnMasks[].exemptGroups` | array of string | No | `["stardelt-admins"]` |  | max 32 |
+| `spec.columnMasks[].expression` | string | Yes |  |  | max 512 |
+| `spec.columnMasks[].groups` | array of string | Yes |  |  | max 32 |
+| `spec.columnMasks[].schema` | string | Yes |  |  | min 1, max 255 |
+| `spec.columnMasks[].table` | string | Yes |  |  | min 1, max 255 |
 | `spec.description` | string (nullable) | No |  |  | max 500 |
 | `spec.displayName` | string (nullable) | No |  |  | max 100 |
 | `spec.external` | object (nullable) | No |  | The remote Iceberg REST catalog to read; only valid with `source: external`. |  |
@@ -38,6 +46,13 @@ A data domain: a catalog with its storage location, an owner group and grants.
 | `spec.maintenance.schedule` | string | No | `0 2 * * *` | Five-field cron; the default is 02:00 every day. A `Catalog` that keeps this default is staggered by name at reconcile time; any other value is applied verbatim. | pattern `^(\S+\s+){4}\S+$` |
 | `spec.managedAccess` | boolean | No | `false` | True: the owner cannot grant on this catalog; only platform administrators can. |  |
 | `spec.owner` | string | Yes |  | Exactly one group. Ownership means `manage` and does not mean `select`. | min 1, max 64; pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$` |
+| `spec.rowFilters` | array of object | No |  | Row-level filters applied by Trino to queries on the listed tables. | max 50 |
+| `spec.rowFilters[].description` | string (nullable) | No |  |  | max 500 |
+| `spec.rowFilters[].exemptGroups` | array of string | No | `["stardelt-admins"]` |  | max 32 |
+| `spec.rowFilters[].expression` | string | Yes |  |  | max 512 |
+| `spec.rowFilters[].groups` | array of string | Yes |  |  | max 32 |
+| `spec.rowFilters[].schema` | string | Yes |  |  | min 1, max 255 |
+| `spec.rowFilters[].table` | string | Yes |  |  | min 1, max 255 |
 | `spec.source` | string | No | `internal` | Where the catalog's data comes from: `internal` (the default) or `external`. | `internal`, `external` |
 | `spec.storage` | object (nullable) | No |  | Where a catalog's data files live. Omitted: the `Lakehouse`'s storage defaults. |  |
 | `spec.storage.bucket` | string (nullable) | No |  | An isolated bucket per catalog. | min 3, max 63; pattern `^[a-z0-9][a-z0-9.-]*[a-z0-9]$` |
@@ -45,6 +60,7 @@ A data domain: a catalog with its storage location, an owner group and grants.
 | `spec.storage.credentialSecretRef.key` | string | Yes |  |  | min 1, max 253; pattern `^[-._a-zA-Z0-9]+$` |
 | `spec.storage.credentialSecretRef.name` | string | Yes |  |  | min 1, max 253; pattern `^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$` |
 | `spec.storage.keyPrefix` | string (nullable) | No |  | Required where all catalogs share one bucket (the demo profile); no leading slash, no `..`. | max 512; pattern `^[A-Za-z0-9][A-Za-z0-9_./-]*$` |
+| `spec.supervision` | string (nullable) | No |  | Write-governance tier; omitted means `sandbox` (or `production` where the legacy `stardelt.io/environment: production` label is set). | `sandbox`, `curated`, `production`, `null` |
 | `spec.tags` | array of string | No |  | Free tags, each `key` or `key=value` (lower-case letters, digits, dashes and underscores, each part 1 to 32, starting with a letter or digit), at most 20 and unique. | max 20 |
 
 ## Status
@@ -77,3 +93,15 @@ A data domain: a catalog with its storage location, an owner group and grants.
 - spec.external is only valid when spec.source is external
 - external catalogs must not set spec.storage
 - external read-only catalogs cannot grant write or create
+- rowFilters groups must not contain duplicates
+- rowFilters exemptGroups must not contain duplicates
+- rowFilters groups and exemptGroups must be disjoint
+- rowFilters expression must be 1 to 512 characters
+- rowFilters expression must not contain SQL comments, statement separators or forbidden characters
+- rowFilters expression must not contain forbidden SQL keywords
+- columnMasks groups must not contain duplicates
+- columnMasks exemptGroups must not contain duplicates
+- columnMasks groups and exemptGroups must be disjoint
+- columnMasks expression must be 1 to 512 characters
+- columnMasks expression must not contain SQL comments, statement separators or forbidden characters
+- columnMasks expression must not contain forbidden SQL keywords
