@@ -71,3 +71,14 @@ test('drafts and unlisted pages stay out of the index', async () => {
     await fs.rm(dir, { recursive: true, force: true })
   }
 })
+
+test('release words are filled in the full file and the index', () => {
+  const words = { tag: 'v9.9.9', version: '9.9.9', python: '9.9.9', ref: 'main' }
+  const pages = [{ title: 'Install @tag@', description: 'uses @python@', url: '/docs/a', body: 'See https://github.com/stardelt/stardelt/blob/@ref@/README.md for @tag@.' }]
+  const full = renderFull(pages, words)
+  assert.match(full, /## Install v9\.9\.9/)
+  assert.match(full, /blob\/main\/README\.md for v9\.9\.9/)
+  assert.doesNotMatch(full, /@(tag|version|python|ref)@/)
+  const index = renderIndex(pages, words)
+  assert.match(index, /Install v9\.9\.9.*uses 9\.9\.9/)
+})
