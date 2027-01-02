@@ -33,8 +33,12 @@ helm dependency update chart
 
 helm upgrade --install stardelt chart \
   --namespace stardelt --create-namespace \
-  -f chart/values-slim.yaml --wait --timeout 15m
+  -f chart/values-slim.yaml --set postgres.backup.enabled=false --wait --timeout 15m
 ```
+
+The `--set postgres.backup.enabled=false` turns off the Postgres backup plugin, whose `Certificate` and
+`Issuer` resources need [cert-manager](https://cert-manager.io) that this quickstart does not install.
+Backups can be enabled later once cert-manager is installed.
 
 This installs object storage, the catalog, the SQL engine and Nova, the interface. When it returns,
 every pod should be `Running` or `Completed`:

@@ -7,8 +7,8 @@ slug: /roadmap
 
 # Roadmap
 
-stardelt is **alpha**: the first release is
-[`v0.0.4`](https://github.com/stardelt/stardelt/releases/tag/v0.0.4), and things still change
+stardelt is **alpha**: the latest release is
+[`v0.0.5`](https://github.com/stardelt/stardelt/releases/tag/v0.0.5), and things still change
 without notice between releases. Versions are `0.0.x` until the first official release, `0.1.0`;
 until then nothing has a stability promise.
 
@@ -27,6 +27,11 @@ are the open work.
 - **Ask and models:** [Admin → Models](/docs/guides/models) connects a model endpoint by URL and key,
   shows the probe's checks and each group's monthly token budget, and lists the last calls. With an
   endpoint connected, the [assistant](/docs/guides/ask) answers a question as checked SQL, with history.
+  In agent mode it proposes plans; a person approves or rejects the steps that change data, and
+  proposals are listed for review. The [hosted MCP endpoint](/docs/guides/mcp) serves AI assistants
+  read tools and five write tools; it is off by default.
+- **Share and connect:** [Delta Sharing](/docs/guides/delta-sharing) serves shared tables read-only to
+  external recipients, and SQL reads external Iceberg REST catalogs through read-only external catalogs.
 - **Automate:** an API, a Python package, a command line and a local MCP server.
 - **Access:** sign-in through your OIDC provider (Keycloak, deployed by stardelt, or your own), and table permissions by group.
 - **Keep it running:** backups of the databases and the data, with commands that check them.
