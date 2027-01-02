@@ -51,7 +51,19 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 | `spec.tasks[].dependsOn` | array of string | No |  | Names of the tasks that must succeed first. | max 8 |
 | `spec.tasks[].files` | object (map of string) | No |  | The graph's files for a `spark-pipeline` task: relative path to text, `spark-pipeline.yml` and its sources. Empty on every other kind. The loader caps one file at 64 KiB and a whole graph at 256 KiB; the schema caps the count and each file's length. | max 64 |
 | `spec.tasks[].fullRefresh` | array of string | No |  | Datasets to rebuild from scratch on every run; only a `spark-pipeline` task. | max 32 |
-| `spec.tasks[].kind` | string | Yes |  | What a pipeline task does — the task contract behind `Pipeline`. `sql`, `notebook` (scheduled jobs phases J0 and J1), `python` (a published `.py` file), `dbt`, `quality`, `spark-pipeline` run today; `agent`, `delta-snapshot` (#81, slice 3) and `delta-copy` (#81, slice 3b) declare their contracts here. | `sql`, `notebook`, `python`, `dbt`, `quality`, `spark-pipeline`, `agent`, `delta-snapshot`, `delta-copy` |
+| `spec.tasks[].ingestFiles` | object (nullable) | No |  | An `ingest-files` task's ingestion contract. Present only on a `kind: ingest-files` task. |  |
+| `spec.tasks[].ingestFiles.checkpointTable` | string (nullable) | No |  | Table that records the Iceberg checkpoint, as `catalog.schema.table`. | min 1, max 400; pattern `^[^\s.]+\.[^\s.]+\.[^\s.]+$` |
+| `spec.tasks[].ingestFiles.format` | string | Yes |  | Input file format: `csv`, `json` or `parquet`. | `csv`, `json`, `parquet` |
+| `spec.tasks[].ingestFiles.formatOptions` | object (map of string) | No |  | Reader options for the input format; only the five allowed keys are accepted. | max 16 |
+| `spec.tasks[].ingestFiles.glob` | string (nullable) | No |  | Relative glob inside the source, for example `events/*.json`. | min 1, max 512 |
+| `spec.tasks[].ingestFiles.mergeKeys` | array of string | No |  | Columns that identify a row in `merge` mode; required there and refused otherwise. | max 16 |
+| `spec.tasks[].ingestFiles.mode` | string | No | `append` | `append` (the default) or `merge`. | `append`, `merge` |
+| `spec.tasks[].ingestFiles.prefix` | string (nullable) | No |  | Relative key prefix inside the source; absent means the source root. | min 1, max 512 |
+| `spec.tasks[].ingestFiles.quarantineTable` | string (nullable) | No |  | Table that receives malformed rows, as `catalog.schema.table`. | min 1, max 400; pattern `^[^\s.]+\.[^\s.]+\.[^\s.]+$` |
+| `spec.tasks[].ingestFiles.schemaEvolution` | string | No | `addColumns` | How new columns are handled: `addColumns` (the default), `rescue` or `fail`. | `addColumns`, `rescue`, `fail` |
+| `spec.tasks[].ingestFiles.target` | string | Yes |  | Destination Iceberg table as `catalog.schema.table`. | min 1, max 400; pattern `^[^\s.]+\.[^\s.]+\.[^\s.]+$` |
+| `spec.tasks[].ingestFiles.volume` | string (nullable) | No |  | Name of the `Volume` files are read from. Exactly one of `volume` and the task's `connection` is required. | min 1, max 40; pattern `^[a-z]([-a-z0-9]*[a-z0-9])?$` |
+| `spec.tasks[].kind` | string | Yes |  | What a pipeline task does — the task contract behind `Pipeline`. `sql`, `notebook` (scheduled jobs phases J0 and J1), `python` (a published `.py` file), `dbt`, `quality`, `spark-pipeline` run today; `agent`, `delta-snapshot` (#81, slice 3) and `delta-copy` (#81, slice 3b) declare their contracts here. | `sql`, `notebook`, `python`, `dbt`, `quality`, `spark-pipeline`, `agent`, `delta-snapshot`, `delta-copy`, `ingest-files` |
 | `spec.tasks[].name` | string | Yes |  | Unique within the pipeline; becomes the task id in the engine. | min 1, max 63; pattern `^[A-Za-z0-9][A-Za-z0-9_-]*$` |
 | `spec.tasks[].project` | string (nullable) | No |  | The declared graph a `spark-pipeline` task runs: a directory of the bundle that holds `spark-pipeline.yml` and its sources. Absent on every other kind. | min 1, max 128; pattern `^[A-Za-z0-9][A-Za-z0-9._/-]*$` |
 | `spec.tasks[].refresh` | string (nullable) | No |  | `incremental` (the default) or `full`; only a `spark-pipeline` task. | `incremental`, `full`, `null` |
@@ -116,6 +128,16 @@ A pipeline: tasks with dependencies and an optional schedule, run on one engine.
 - an agent task needs an agent block
 - only an agent task has an agent block
 - an agent task cannot name a connection: its pod reaches only Nova
+- an ingest-files task needs an ingestFiles block
+- only an ingest-files task has an ingestFiles block
+- an ingest-files task cannot set config: its parameters belong in ingestFiles
+- an ingest-files task needs exactly one of ingestFiles.volume and connection
+- an ingest-files task in merge mode needs at least one mergeKeys entry
+- an ingest-files task names mergeKeys only in merge mode
+- ingest-files mergeKeys must name each column once
+- ingest-files prefix must be a relative path without .., // or a leading /
+- ingest-files glob must be a relative path without .., // or a leading /
+- ingestFiles target, quarantineTable and checkpointTable must name different tables
 - an agent image is `default` or ghcr.io/stardelt/agent, by tag, by digest, or both
 - an agent model is `default` or the name of a ModelEndpoint
 - an agent task names each tool once
